@@ -402,7 +402,8 @@ RULES THAT MUST KEEP HOLDING
      doesn't close it. Two: line 1432 takes <<'ASK' for the start of a request also behind a #,
      where bash reads a comment, and with a carriage return, a no-break space or another odd blank
      right before or after 'ASK', which bash makes part of the marker. So mydive see a # <<'ASK'
-     passes, and bash runs the lines below it as commands. Refusing only # and \r doesn't close it.
+     passes, and bash runs the lines below it as commands. With an odd blank it runs the lines after
+     the next marker written in that same odd way. Refusing only # and \r doesn't close it.
      And nothing makes the gate answer in time: one question makes several calls to Tern, each
      allowed 20 seconds, and its limit is 15 (K4).
      Broken by a crash, another exit code or slow work. According to Claude Code's documentation
@@ -479,7 +480,9 @@ HOW TO MAKE A CHANGE
      each of those. A plan or a review isn't one.
   2. Copy first. Put the program, as mydive.txt, and every file you will change in a new folder
      rollback/before-NAME, the way rollback/before-send does. Never copy state/ or the old record in
-     rollback/before-v1.
+     rollback/before-v1. That goes for git too. ~/mydive has a repository since December 30, 23:15,
+     whose first commit holds the program at this hash. It has no ignore rules, so git add . or -A
+     would take in both. Add files by name.
      To undo your change, put those copies back while MyDive and its helpers are closed. Use cp
      without -p, not mv: the copy isn't allowed to run, and the program must be. Afterwards
      ls -l ~/mydive/mydive has to start with -rwx. If it can't run, no hook runs and nothing is
@@ -568,7 +571,7 @@ def my_change(d):
      today's build working live (K2). One send was approved (K1), but what came of it isn't known.
      review/v1-evidence.txt is about an older build. Use a separate Tern, MYDIVE_STATE set to a new
      empty folder, and made-up text, as that evidence did, and only when the owner agrees. Without
-     MYDIVE_STATE it lands in the real record.
+     MYDIVE_STATE the installed program writes to the real record.
      To run a new version live, don't start mydive.new.txt. Its hooks would run the new file, but
      the assistant's commands the installed one: they look for the name mydive in the program's
      folder (lines 1388, 1391). And if the new file isn't allowed to run, there is no gate (rule 4).

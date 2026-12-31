@@ -21,8 +21,9 @@ BACK AFTER A BREAK, OR NEW TO IT
      another window or one you typed yourself, its jobs are left out. Ask it there.
   4. Test the question. Say "draft for claude, haiku, low effort: what's 17 times 23. skip the
      preview".
-       When it asks, choose No first. That is the real test. Nothing should happen in that pane.
-       Then say "ask me again" and choose Yes. It should go out once, and 391 should come back.
+       When it asks, say No first: press Esc, because Yes is probably selected already. That is the
+       real test. Nothing should happen in that pane. Then say "ask me again" and choose Yes. It
+       should go out once, and 391 should come back.
      Did it go out without your Yes? Press Esc in that pane and close MyDive. The next draft would
      go out too, so don't use it until it's fixed. Show a Claude that isn't MyDive this page and
      3 Changing MyDive safely.txt, and tell it what you saw.
@@ -55,8 +56,8 @@ WHEN THE QUESTION COMES UP
      it that the end is cut off, and read the draft in its pane (K38). No draft shown at all? Choose
      No (K4).
   4. Read it as permission for everything it asks. A Claude helper usually starts working without
-     asking you again (K45). To make it ask, press Shift+Tab once in its pane before your Yes, so
-     that "auto mode on" goes away.
+     asking you again (K45). To make it ask, go to its pane before your Yes and press Shift+Tab
+     once, so that "auto mode on" goes away. Never press that in MyDive's own pane (K4).
   5. Take only the plain Yes or the plain No. If it offers "switch to auto mode", it isn't MyDive's
      question. Choose No.
   Not sure, or busy? Choose No. The draft stays. Say "ask me again" when you're ready.
@@ -87,8 +88,8 @@ STARTING IT
 ONE JOB, START TO END
   Two real test runs, shortened: E1 and E3 in review/v1-evidence.txt. The document was made up, and
   a script played you. That build couldn't ask or press Enter. The lines marked TODAY are what
-  should happen there now. Nobody has seen those yet. The short file name worked because MyDive was
-  started in that folder. After a button, give the full path.
+  should happen there now, but no record shows them yet (K2). The short file name worked because
+  MyDive was started in that folder. After a button, give the full path.
   You    read depot-notes.txt for me. what do i need to decide
   It     You need to decide whether to drop Harbor Street and take Mill Lane.
          (It read all three pages. A correction on line 168, about what the floor can carry, turns
@@ -112,7 +113,8 @@ ONE JOB, START TO END
 
 YOUR OWN EDIT IN A PANE
   You can change a draft right in its pane, once MyDive says it is in the box. What you type there
-  while it changes or drops the draft is lost (K37). After that it won't write over your change.
+  while it changes or drops the draft is lost (K37). After that it won't write over your change,
+  unless that is only a line break inside a long line (K6).
     To send yours      Say "ask me again". The question should show your version. Old words there?
                        Choose No, make that pane bigger, and say "ask me again". A Yes would send
                        yours unseen (K5). Don't paste: you'd see only [Pasted text] (K38).
@@ -172,7 +174,9 @@ WHEN SOMETHING LOOKS WRONG
       Only in the second           MyDive refused, so it was sent some other way.
       In neither                   Someone pressed Enter in that pane: you, another program, or the
                                    assistant through a hole in its guard (K34).
-    Not you, or you can't tell? Click New, and do the 17 times 23 test before any other draft.
+    Can't tell? Click New, and do the 17 times 23 test before any other draft.
+    Was it neither you nor tauto? That test can't find a hole or another program. Close MyDive,
+    don't use it until it's fixed, and show a Claude that isn't MyDive this page.
   NO QUESTION CAME UP
     Say "ask me again". Read the reason it gives before you press Enter there yourself.
     "That draft never arrived whole in NAME, so it has to be drafted again first." Enter could send
@@ -274,15 +278,21 @@ MAKING IT FORGET YOU
   Deleting state/ isn't enough (K21). Close MyDive and its helpers. Then ask a Claude that isn't
   MyDive: "read MAKING IT FORGET YOU in ~/mydive/docs/1 Using MyDive.txt, and list the exact files.
   Delete nothing." Read the list, and only then name the files it should delete. There is no undo.
-  If you'll use MyDive again, keep keep-out.txt: it holds your closed words. Your words are in:
+  If you'll use MyDive again, keep three files: keep-out.txt, which holds your closed words, and
+  how-I-work.txt and before-we-send.txt, because without those two it doesn't start. Your words
+  are in:
     ~/mydive/state/                       the record, pictures, and pieces of recent Claude chats
     ~/mydive/rollback/                    before-v1/ has an older record, thread.jsonl.copy. All
                                           three folders have older copies of your files
     ~/mydive/                             the saved chat that starts with 2026-12-30, What to
                                           build.txt, how-I-work.txt, where-to-look.txt, keep-out.txt
     ~/mydive/review/ and ~/mydive/docs/   requests in your voice, and files that quote you
+    ~/mydive/desk/                        what was written there, now one file about your windows
+    ~/mydive/.git/                        copies of many of these files, made on December 30. They
+                                          stay when you delete the files themselves
     ~/.local/state/tauto-log.txt          the start of each command that tauto approved
-    ~/.claude/history.jsonl               what you typed to Claude in a terminal here
+    ~/.claude/history.jsonl               what you typed to Claude in a terminal here. The long
+    ~/.claude/paste-cache/                pastes are in the second one
     ~/.claude/projects/ and ~/.codex/     your conversations with Claude and with Codex in Ubuntu.
                                           Claude's on the Windows side are in the same folder of
                                           your Windows account. All hold your other chats too, so

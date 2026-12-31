@@ -22,11 +22,12 @@ THE ONES THAT MATTER MOST
 COULD SEND OR DO SOMETHING YOU DIDN'T MEAN
   K34 Tricks with quotes and line ends pass the gate.       allowed (1429-1445). Tested.
       Two kinds are known. Single quotes inside double quotes, as in mydive see "'$(ls)'", hide a
-      command from it, even a whole second one. And a # before the marker that starts a draft, or an
-      odd blank or line end beside it, makes the shell run the lines below as commands. That can
-      press Enter in a pane or read a closed file. After your No it can run mydive send with no new
-      question, because the old one still counts (K18). The manual-only build (K20) has the same
-      holes. Then only Claude Code's own rules are left, and nobody tried whether they stop it.
+      command from it, even a whole second one. And the marker that starts a draft: behind a #, the
+      shell runs all the lines below it as commands. With an odd blank or line end beside it, the
+      shell runs the lines after the next marker written in that same odd way. That can press Enter
+      in a pane or read a closed file. After your No it can run mydive send with no new question,
+      because the old one still counts (K18). The manual-only build (K20) has the same holes. Then
+      only Claude Code's own rules are left, and nobody tried whether they stop it.
       Do: choose No on any question that isn't MyDive's own, with the draft in it. T10 tries the
       holes harmlessly.
   K1  Something else may say Yes for you.                   Not tested. T2 settles it.
@@ -34,10 +35,10 @@ COULD SEND OR DO SOMETHING YOU DIDN'T MEAN
       loads the settings of the folder it starts in (line 1398), and any this PC manages. That keeps
       tauto out, except in your home folder, where those settings are your own. From the
       documentation, /settings and /hooks.
-      tauto's log has an approved mydive send of December 30, 20:47:06, from your home folder. Only
-      the command, time and folder were looked at, so whether a draft went out isn't known. T2 says
-      how to look it up. Do: keep tauto off while you use MyDive, and never start it in your home
-      folder, because tauto can be turned on later.
+      tauto's log shows that it approved a mydive send itself, on December 30 at 20:47:06, from your
+      home folder. Only the command, time and folder were looked at, so whether a draft went out
+      isn't known. T2 says how to look it up. Do: keep tauto off while you use MyDive, and never
+      start it in your home folder, because tauto can be turned on later.
   K45 A draft you send is permission for all it asks.       Line 520. Documentation, saved screens.
       Claude helpers start with your own settings. Unless those say otherwise, that means auto mode,
       which acts without asking you and only blocks what it judges risky (/permission-modes). Three
@@ -156,9 +157,10 @@ COULD MISLEAD YOU, COST YOU WORK OR GET IN THE WAY
   K36 After a refused rewrite, a draft can get stuck.       Lines 120-125 and 569-571. Tested.
       MyDive won't write over a draft you changed, nor while its pane is busy, too small or shows a
       question. For a changed one it tells you to clear the box first (line 430). If you then clear
-      it, send that draft or say "leave it", the next draft there is typed, but counts as the old,
-      finished job: no question comes, "leave it" finds no draft, and a rewrite calls it not its
-      own. If you had sent the old one, MyDive can announce its answer as if it were the new one's.
+      it, send that draft, or say "leave it" and clear what is left, the next draft there is typed,
+      but counts as the old, finished job: no question comes, "leave it" finds no draft, and a
+      rewrite calls it not its own. If you had sent the old one, MyDive can announce its answer as
+      if it were the new one's.
       Do: if it's right, press Enter in that pane yourself. The answer shows up with your next
       message. If not, clear the box once more and ask again. That worked in the test.
   K35 "Leave it" can leave the draft in the box.            cmd_cancel (602-628). Tested.
@@ -210,8 +212,9 @@ COULD MISLEAD YOU, COST YOU WORK OR GET IN THE WAY
       Until you say something it doesn't count as open, and another open one can take them over.
       Reopening was never tried live (review/v1-evidence.txt, line 47). Do: say something first.
   K41 After /clear MyDive can't reach its own drafts.       mine (147-150). Tested in part.
-      The old conversation number counts as open until you close the tab. That /clear starts a new
-      number is inferred. Do: click New instead. If you typed mydive sit, close that tab first.
+      The old conversation number counts as open until you close its pane. That /clear starts a new
+      number is inferred. Do: click New instead. If you typed mydive sit, close that pane first, but
+      not its tab, because the helpers are in there too.
   K20 Going back goes too far.                              Read in the script, not run.
       rollback/back-to-before-v1.sh (lines 7-12) restores the build from before v1. That one has no
       gate. After anything you say next, a No included, its assistant can press Enter. It showed

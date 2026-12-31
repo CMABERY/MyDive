@@ -106,8 +106,9 @@ A. WORK OUT WHAT IS NEEDED FIRST [chat 8-28]
   WHAT CHANGED      Claude first read up on Carly and tried BUA Dive [chat 434-436, 656-657]. Then
                     it wrote a program [chat 708], tested it, and wrote down eight options
                     [chat 1369; build 98-130]. It chose one: "It is the only one that passed on your
-                    real moments." [build 130] At least three of the others were never tested
-                    [build 108, 117-118, 127]. Section 6 has them all.
+                    real moments." [build 130] Two of the others weren't tested [build 108, 127],
+                    and for the history database no test is named [build 117-118]. Section 6 has
+                    them all.
   STILL UNCERTAIN   Whose words these are. Claude thinks Skydive worded the start and you the end,
                     such as the line about today's chats [build 66-67].
   INFERRED          You had told it not to stop early for what it could find itself [chat 16-17].
@@ -518,8 +519,8 @@ ABOUT WHAT HAPPENED
   - The program at stage 1. No copy is in rollback/ either, so what is said about it comes from the
     chat. A copy went to /tmp before the change [chat 1647-1648], and it is gone.
   - Whether the Yes or No has been tried live. The tests for it here are simulated [send-checks 1].
-    tauto's log has an approved mydive send of December 30, 8:47 PM. Whether a draft went out then,
-    and who said Yes, isn't known (K1, and T2 in 4 Promises and proof.txt).
+    tauto's log shows that tauto itself approved a mydive send on December 30, 8:47 PM. Whether a
+    draft went out then isn't known (K1, and T2 in 4 Promises and proof.txt).
   - Whether it holds up on real work. The tests were "mostly one to four tries each" [build 162].
   - What most commands printed. The saved chat cuts long output, hides 44 lines of the paper
     author's part of the Reddit message [chat 911], and shortens much of what Claude said.
