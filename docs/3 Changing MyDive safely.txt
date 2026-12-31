@@ -1,0 +1,592 @@
+CHANGING MYDIVE SAFELY
+Written December 30, 2026. A technical reference for anyone who changes MyDive, a person or an AI.
+The other files: 1 Using MyDive.txt, 2 How MyDive came to be.txt, 4 Promises and proof.txt and
+5 Known problems.txt.
+
+WHICH PROGRAM THIS DESCRIBES
+  ~/mydive/mydive, 1538 lines of Python, with this sha256:
+  e14358c2748ecac0d173a3c28e787368f3945ae7512e0f1a23aa87f16bb2199a
+  Check it first:  sha256sum ~/mydive/mydive
+
+  Every line number here is valid only for that hash. In a changed program, find things by name.
+  cmd_send (710-732) means the function cmd_send, on lines 710 to 732. (line 720) is a line of the
+  program, unless another file is named. Those lines are valid for review/check_v1.py 2fe8ab9d,
+  review/send-checks.txt a706a3c5, how-I-work.txt cef2ffda, START HERE.txt 391c9980 and
+  button/window.luau 2e534ee5. K1 to K48 are explained in 5 Known problems.txt. Here each gets a few
+  words, where its cause is.
+
+  In comments and docstrings "I", "me" and "my" is usually the owner speaking. In messages for the
+  owner, "I" is MyDive. In messages for the assistant it is often the owner again (lines 598, 867,
+  918, 1121).
+  The program needs Python 3.12 or newer, for a backslash inside an f-string expression (line 101).
+  This PC has Python 3.12.3 and Claude Code 2.1.358. Tern was 0.9.45 in review/v1-evidence.txt.
+  MyDive also calls codex (lines 523, 969), cmd.exe, wsl.exe, wslpath and powershell.exe (lines 181,
+  529, 1061-1062), and gs for PDF files (line 1094). The owner's command is a link,
+  ~/.local/bin/mydive, to the program.
+
+  assistant   the Claude Code session that mydive sit opens, which the owner talks to
+  seat        that conversation, known by its session id
+  helper      a Claude or Codex session in another pane. SID is the id of one MyDive opened
+  pane        a pane in Tern, known by its number. The code calls it a block
+  box         the message box of a Claude or Codex session
+  job         one request, from its first draft to its last answer
+  record      state/thread.jsonl. The code calls it the thread
+
+THE PIECES, AND WHAT STARTS WHAT
+  The assistant. cmd_sit (1379-1401) writes state/seat.txt from how-I-work.txt and
+  before-we-send.txt, and becomes a Claude Code session with that as its instructions. Its tools
+  are Bash, Read and WebFetch (line 1401). Its mydive commands are approved beforehand, except send
+  (line 1395).
+  Its two hooks (line 1399). Before each message from the owner, cmd_glance (1338-1369) saves the
+  owner's words and shows the panes beside it and the open jobs. Before each Bash or Read call,
+  cmd_gate (1448-1471) lets one plain mydive command through and turns a send into a question.
+  Helpers. mydive draft NAME --with claude or codex opens one beside the assistant, unless there is
+  one by that name, through open_beside (506-534). It is an ordinary session with the owner's own
+  settings, so a Claude helper usually starts in auto mode (K45), and it reports to MyDive. Claude
+  runs mydive submitted SID when a message goes out and mydive done SID when a turn ends (line 520).
+  Codex runs mydive done SID through its notify setting (line 523).
+  The watch. The assistant runs mydive watch NAME in the background. It ends with one line when the
+  answer is in, something needs the owner, the job was dropped, or two hours are over (line 1507,
+  K43): cmd_watch (841-870).
+  Short model runs. preview, quick, check and alike each start one, see LOOKING AHEAD.
+  The buttons in Tern start MyDive with mydive sit -- --session-id ID, or with --resume ID.
+
+  Hooks, reports and commands all run this one file, by its path (lines 517, 1388, 1391). So a
+  change reaches every open conversation and helper at its next hook or command. What was set at the
+  start stays: the instructions, the hooks and their limit, the approved commands, the tools and the
+  mode (lines 1390-1401), a helper's report commands (lines 518-526), and a watch already running.
+  A reopened conversation keeps its old instructions too (Claude Code's documentation).
+  So gate, glance, submitted SID and done SID must keep their names and arguments while anything is
+  open. An unknown command ends with exit code 2, which Claude Code takes as a refusal. Without
+  submitted, a Claude helper rejects every message. Without done, it is told to go on instead of
+  stopping, up to eight times in a row, and its answer never reaches MyDive.
+
+MAP OF THE PROGRAM
+  1-44        top of the file    help text, paths, PAGE, NOISE, Stop
+  47-164      the record         locked, note, notes, heard, register, alive, jobs, mine, job_named
+  167-334     Tern               tern, my_pane, panes, who, cells, read_box, look_at
+  337-459     typing             press, enter, type_text, clean, pieces, owned, holding, write
+  462-935     drafts and jobs    request, setting, find_pane, open_beside, cmd_draft, cmd_cancel,
+                                 status, in_box, question, cmd_send, took, cmd_done, cmd_watch,
+                                 cmd_answer, cmd_decide
+  938-1018    looking ahead      PREVIEW, QUICK, ALIKE, CHECK, fast, compared, ahead
+  1021-1105   reading            paged, cmd_see
+  1108-1333   other chats        keep_out, asked_for, title_of, sessions, pick, cmd_find, cmd_alike
+  1336-1420   the conversation   cmd_glance, LEAVES, cmd_sit, cmd_thread
+  1423-1480   the gate           SEAT, SENDS, allowed, cmd_gate
+  1483-1538   command line       main
+
+THE LIFE OF A JOB
+  Nothing stores a job. jobs (114-144) rebuilds them all from the record each time. A job has an id
+  of six characters and a version number, rev (line 571). Its state is one of these:
+  drafted     in the box, not sent
+  submitted   it went out, as far as a report or the pane shows
+  answered    an answer to it came in
+  cancelled   dropped. An answer that still comes is kept and shown as LATE (line 892)
+
+  new       -> drafted     cmd_draft (552-599), once write has read the box back (line 584), or if
+                           typing failed halfway (line 588, "not checked", which can't be sent).
+                           took, for text the owner typed in a helper MyDive opened (line 774), and
+                           for the newer version when the owner sent an earlier one (line 766)
+  drafted   -> drafted     a new version while the last one waits: same id, rev + 1 (line 571). If
+                           the owner sent the last one meanwhile, it gets a new id (lines 582-583)
+  drafted   -> submitted   took, when the helper reports what it received (line 764): Claude at
+                           once, Codex only with its answer. Or "unconfirmed", when it can't tell
+                           which of several inputs was the draft (line 758)
+                           status, when the box is empty and the pane is busy or has the draft's
+                           last 60 characters anywhere on it (lines 656-657). So a cleared draft can
+                           count as sent (K29)
+                           cmd_send after a Yes, if nobody recorded it yet (line 729)
+  drafted   -> cancelled   cmd_cancel (line 627). status, when the box was emptied (line 660), which
+                           can also be a sent one that left the screen (K29). took, when something
+                           else went out from that box (line 769). cmd_done, when the screen shows
+                           that Codex was interrupted (line 826)
+  submitted -> submitted   took again, when the helper reports a job that was only seen in the pane.
+                           That adds the text and the prompt id (lines 750, 764)
+  submitted -> answered    cmd_done, when an answer comes in (line 838)
+  submitted -> cancelled   cmd_done, when Codex answered a newer request (lines 821, 826). took,
+                           when the report shows that something else went out (line 769)
+
+  If typing is refused from line 573 on, the text is kept in a row "not drafted", and the next
+  draft under that name takes over its id (lines 569-571, 588). Refused earlier, nothing is kept:
+  an unknown name, a closed path, the other program under that name (line 561), another open
+  conversation's draft in that pane (line 565), or a pane that can't be read (line 567).
+  A bug (K36): if that id is of a job that was cancelled, sent or answered meanwhile, the new draft
+  joins the finished job and keeps its state (lines 120-125). The text is in the box, but send and
+  cancel find no draft. If the old job was cancelled, jobs and watch don't see it either. If it was
+  sent or answered, they report the old job, and watch can announce the old answer as the new one's.
+  It happens when a redraft was refused, because the owner had changed the draft, or the pane was
+  busy, too small or asking something, and the owner then cleared the box, as line 430 asks, sent
+  that version, or said "leave it" (line 627).
+  After a send, cancel says only that there is no open draft (line 603), unless it notices the send
+  just then (lines 609-610, K29).
+  What the owner is told (waiting for you, working, stopped, needs you, failed, out of sight) is
+  worked out each time by status (631-663). It isn't stored.
+
+THE ROUTE TO ENTER
+  The owner can always press Enter in the pane, and MyDive then only notices. Its own route:
+  1. The assistant runs mydive send NAME in Bash. Claude Code first runs mydive gate, with the
+     command and the conversation's id.
+  2. cmd_gate lets one plain mydive command pass, checked by allowed (1429-1445), and a send only
+     in the one spelling of SENDS (line 1426). It is meant to refuse everything else. Two kinds of
+     trick get a hidden command past it, a send included (K34, see rule 4).
+  3. question (693-707) takes the newest waiting draft of that name that this conversation may
+     change, and lets status see whether it already went out. in_box (666-690) then works out what
+     would go out. It stops unless the pane is open, shows a box, isn't busy, runs the program the
+     draft was for, and holds a draft that wasn't left half typed (line 680). The text is:
+       the recorded draft, if the box holds exactly that;
+       the recorded draft too, if the box is taller than the pane and the visible end matches. The
+         question then says that only the end was checked (K5);
+       the text in the pane, if the owner changed it and it is still close enough by similar.
+     In any other case it stops.
+  4. in_box makes a fingerprint of job, version, whether the box holds exactly the draft, and the
+     text without spacing (line 689). question writes it in a row asked (line 702).
+  5. The gate answers "ask" with the question (line 1460), and Claude Code shows it with its own
+     choices. A saved real screen for another command had four: Yes, already selected, two kinds of
+     Yes that go further, and No. Which of them a send gets was not tested (K26). A No leaves no row
+     (K18). MyDive loads the settings of the folder it starts in (line 1398), so in the home folder
+     the owner's auto-approve switch may answer (K1).
+  6. After a Yes, Claude Code runs cmd_send (710-732). It refuses unless the job's newest asked or
+     pressed row is asked, by this conversation (lines 713-715). With the pane locked, it runs
+     in_box again and refuses if the fingerprint changed (lines 716-719). The fingerprint doesn't
+     notice spaces at the end of a row, a line break added inside a long line, any spacing in a text
+     the owner changed (K6), or a change in the part of a tall box that is out of sight (K5). Words
+     typed after that look go out too (K31).
+  7. It writes pressed (line 720) before it calls enter (348-350), the only function that sends
+     that key. So one Yes can't press twice, even if this step fails.
+  8. For up to six seconds it looks for a sign that the draft went out (lines 723-731). Without one
+     it says the text is still in the box. It never presses again by itself.
+
+WHICH WINDOW, PANE AND PROGRAM
+  my_pane (187-188)     its own pane, from MYDIVE_PANE (line 1391) or Tern's TERN_PANE on Windows
+  panes (191-206)       the panes of the window its own pane is in, from tern inspect --json. If
+                        its own pane isn't among them, it stops, because that is another window
+  find_pane (484-503)   what a name means: a helper opened by this conversation or by one that is
+                        closed now, else the pane whose number, title or tab name is exactly that. A
+                        near match is only suggested, and a pane that another open conversation
+                        holds is refused
+  who (209-228)         what runs in a pane, by the running processes and not the title: a claude
+                        or codex process whose own TERN_PANE is that pane. For a helper MyDive
+                        opened, the process must also carry its SID (line 217). With two such
+                        programs in one pane it takes the first (K39)
+  look_at (323-334)     one look at a pane: open, box, busy, asking, screen and quiet. A pane in
+                        another window isn't open. status then calls a helper whose process still
+                        runs "out of sight" (lines 636-637), but the owner's own pane "failed"
+                        (line 639)
+
+READING A BOX, AND KNOWING ITS OWN TEXT
+  look_at captures the pane with its colours (line 328). cells (231-255) marks each character as
+  dim or not, and with its background, because both programs print hints dim and typed text plain.
+  read_box (258-308) finds the box between the last two long lines, for Claude and for Codex, or
+  between two rows of shaded spaces for a shaded Codex box (lines 265-280). It returns None when
+  there is no box, such as when the program asks something (lines 290-297). A hint that is all dim
+  counts as empty, in Codex only two known texts (line 304), so a new hint there stops every draft.
+  above is True when part of the text is out of sight (lines 306-308), but also when the text itself
+  has an up or down arrow in it. Such a draft can't be sent or replaced. cancel drops the job but
+  leaves the text in the box, and wrongly says the owner typed it (line 624, K35, K42).
+  owned (382-403) is the test for "this is my draft". It undoes the pane's wrapping and padding and
+  compares row by row. Spaces inside the draft count, spaces at the end of a row don't (line 390).
+  A line break the owner adds counts too, except where the rest of that line, from the start of the
+  row, is still longer than the box is wide. There it looks like a wrap (line 398). A redraft then
+  erases it, and the question calls the draft unchanged (K6). A box that is above is never owned
+  (line 384).
+  squash (311-313) drops all spacing. write uses it to check what arrived, and so does the
+  fingerprint. similar (743-744) counts the words both texts share in the same order, twice, and
+  wants at least half of all the words in both. So a draft may grow to three times its length.
+
+TYING AN ANSWER TO ITS REQUEST
+  Claude reports twice. When a message goes out, cmd_submitted (735-740) gets prompt and prompt_id,
+  and took (747-776) ties it to the waiting draft if it is that text, an earlier version or similar.
+  If not, the draft is cancelled and the text becomes a job of its own. When the turn ends, cmd_done
+  gets last_assistant_message and prompt_id, and finds the job by that id (line 808), or else takes
+  the newest one that is submitted (line 836). If there is none, the answer is kept without a job,
+  and mydive answer doesn't show it while a job has that name (line 877).
+  Codex reports once, when a turn ends, with type, turn-id, last-assistant-message and in
+  input-messages the session's requests so far. After a compaction, older ones can be gone or
+  replaced by a summary. cmd_done (791-838) keeps count of what it has seen (lines 811-816), so only
+  new requests count, and took ties them. When the count no longer fits, took looks for the draft
+  among all of them, and may call it unconfirmed (lines 752-760, 831-832). Until that report, the
+  pane is the only sign that a draft went out (line 656). After an Esc, Codex reports nothing, so
+  interrupted_between (779-788) reads that from the screen. The whole report comes as one argument,
+  and Linux refuses one of 131,072 characters or more (K47).
+  The same report twice counts once (lines 803-806), and Codex naming its tab isn't an answer
+  (line 799). For Codex, cmd_answer (873-908) says so when it isn't sure which request an answer is
+  to. For Claude it never does, also when line 836 had to guess.
+  Two gaps. Any finished turn counts as the answer, also one that only started work in the
+  background, and then the real result can end up without a job, or as the answer to a newer
+  request (line 836, K7). Claude Code sends background_tasks with that report (documentation), but
+  cmd_done doesn't look at it. And showing page 1 of a long answer marks all of it as given
+  (line 908, K8).
+
+WHO OWNS A DRAFT, AND LOCKS
+  seat_id (81-82) is the conversation, from CLAUDE_CODE_SESSION_ID. A command without one counts
+  as a terminal, which may change every draft (line 150). It isn't meant to send, because only the
+  gate writes asked. But nothing checks who runs the gate: fed by hand with the session_id
+  "terminal", it writes a real asked row, and mydive send there then presses Enter without a Yes or
+  No (K30). So don't try the gate by hand on the real record.
+  alive (105-111) says whether a conversation is still open, from state/seats/ID.json: its process
+  and when that began. cmd_sit writes it only when it makes the id itself (lines 1393-1394).
+  Otherwise cmd_glance does at the first message (line 1350). Until then, another open conversation
+  may take over the drafts of a reopened one (K19). After /clear, which gives a new id (inferred),
+  the old one still counts as open, because the process is the same (K41).
+  mine (147-150) is the rule: a draft belongs to its own conversation, or to anyone once that one
+  is closed. job_named (153-164) applies it and writes took over when a draft changes hands
+  (line 160), and find_pane and cmd_draft apply it (lines 489, 495, 564). thread and see don't (K3).
+  Locks are files in state/locks, taken by locked (50-58): thread for every write to the record,
+  pane-NUMBER while a draft is changed, sent or its empty box judged, done-SID for one report at a
+  time, watch-JOB for one watch per job. Never take a lock you already hold: thread and done-SID
+  then wait forever, and pane-NUMBER and watch-JOB refuse.
+
+THE RECORD, AND THE REST OF STATE/
+  state/thread.jsonl has one JSON line per event. note (61-65) only adds lines, each with at (the
+  time) and t (the same in seconds). The other fields, by kind, and the lines that write them:
+  me              words, seat: what the owner typed (line 1356). heard (85-88) reads it
+  opened          name, agent, sid, block, cwd, seat: a helper MyDive opened (line 534)
+  draft           job, rev, seat, name, block, agent, sid, words, origin, request, shown, and why
+                  if typing failed halfway (lines 584, 588, 766, 774). shown is "all of it",
+                  "the end of it", "not checked" or "yours"
+  not drafted     the same, with why (line 588). Usually nothing was typed. But if Tern fails while
+                  the text is being checked, it is in the box, and MyDive doesn't know it as its own
+  asked, pressed  job, seat, name. asked also has rev and mark (lines 702, 720). Read by cmd_send
+  submitted       job, text, changed, prompt, seen (lines 657, 729, 758, 764, 775)
+  answer          job, name, sid, answer, mark. From Codex also cursor, multiple_inputs (line 838)
+  cancelled       job, why (lines 627, 660, 769, 821, 826)
+  took over       job, seat, before (lines 160, 591)
+  delivered       job, count, seat: how many of its answers were given (line 908)
+  decision        job, about, words, scope, seat (line 934)
+  preview, quick, check   job, rev, by, name, text (line 1004)
+  sent, held      only in rows from before v1
+  jobs reads draft, submitted, answer, cancelled, took over, delivered, decision and preview.
+  find_pane, open_beside, took and cmd_see read opened, cmd_draft reads draft and not drafted
+  (line 569), ahead reads preview, quick and check, cmd_done reads earlier answers, and cmd_answer
+  reads answers without a job (line 876). cmd_thread (1404-1420) shows every kind but asked,
+  pressed, opened, delivered, quick and check.
+
+  The other files in state/:
+  locks/           the lock files
+  seats/ID.json    which process a conversation is, written by register (99-102)
+  helpers/SID.sh   how each helper was started (line 524)
+  shots/           screenshots and copied pictures. Removed after ten minutes, but only when see
+                   runs again (lines 1056-1058, K17)
+  seat.txt         the assistant's instructions, written at each start (line 1390)
+  seen.json        titles and last exchanges of up to 60 recent chats (lines 1228-1233), kept before
+                   the titles are checked for closed words (lines 1217-1219, K27). seen.json.PID is
+                   its temporary copy
+  fast-PID.txt     the reply of a codex run, removed once read (lines 968-972)
+  answers/, asks/, glance-ID.json and seat-windows.txt come from the program before v1, and
+  thread-v1.jsonl from the script that goes back to it.
+  Deleting state/ doesn't forget everything (K21).
+
+READING, PAGES AND CLOSED FOLDERS
+  cmd_see (1052-1105) opens the main screen as a picture, a file or folder, or a pane in this
+  window by its number, a helper's name or part of its title. A file in the current folder wins
+  over a pane. paged (1023-1042) shows at most 24,000 characters at a time, and always says what
+  isn't shown.
+  Closed words come from keep-out.txt, read by keep_out (1110-1116). For files they count anywhere
+  in the full path (line 1081), so call also closes recall.txt (K13). A folder's list shows every
+  name in it, closed ones too (lines 1085-1086, K28). For chats they count in folder names and
+  titles (lines 1186, 1218). In a draft they count only in what looks like a path (line 466), so
+  "the trial folder" and trial/notes.txt get through (K12).
+  The gate is meant to let only mydive run, and Read opens only state/shots (line 1464). That leaves
+  ways around: see shows any pane and the screen, whatever is in them (K46), and opens a chat's own
+  file by its path, without --ok and also with a closed title (K14). draft --cwd starts a helper in
+  any folder, because only the request is checked (lines 466, 513, K40). WebFetch is neither gated
+  nor asked about (K24).
+
+THE OWNER'S OTHER CHATS
+  sessions (1182-1240) reads the last exchange of the 60 Claude chats that changed last, from Ubuntu
+  and Windows (line 34), except closed folders and this conversation. Codex chats aren't read. It
+  doesn't say when there were more (K32).
+  look, find and alike need --ok, checked by asked_for (1119-1121). But the assistant types that
+  itself, and read needs none (K14). mydive sit --history adds the last exchange of eight recent
+  chats to every message, without --ok (lines 1368-1369, 1391). pick (1264-1272) finds the chat for
+  read, and may choose a newer chat with the letters in its title over the one whose id starts with
+  them (K15).
+  title_of (1170-1179) never ends on a title that is cut off (K16), and leaves out a chat whose
+  title ends in a backslash.
+
+LOOKING AHEAD
+  preview, quick and check go through ahead (991-1005). It uses the recorded draft, not what the
+  owner changed in the pane (K9). It keeps the result for that version and company, also a failed
+  one (K10), and drops it if the draft moved on. --by codex needs a draft for Codex (line 995).
+  fast (963-978) runs the model in /tmp for at most 90 seconds: claude -p without any tools, which
+  goes to Anthropic, or codex exec, which goes to OpenAI and runs read-only, so it can still read
+  files (inferred, K25).
+  preview   PREVIEW and the draft, to claude-opus-5-6, or gpt-6.3-astra with --by codex
+  quick     QUICK and the draft, to the same models
+  check     CHECK, the owner's first words for the job, the last messages and the draft, to
+            claude-haiku-5-5, through compared (981-988). An answer without "added" and "missing"
+            counts as all clear (K11)
+  alike     ALIKE, the owner's words, the draft and a list of recent chats, to claude-opus-5-6.
+            Not kept: cmd_alike (1307-1333)
+
+THE BUTTONS
+  button/window.luau and button/plugin.toml. Tern runs its own copy, in
+  %APPDATA%\Tern\plugins\mydive on the Windows side, identical on December 30, 2026. A change has
+  to be copied there too.
+  MyDive shows the running conversation beside the owner's pane, or puts it in a tab of its own. In
+  another Tern window it only says where it was opened last (window.luau, lines 224-226). New asks
+  first, starts a fresh one, and closes the old one once the new one has run for five seconds
+  (window.luau, line 15). Go back, in the command palette, reopens the one before (window.luau,
+  lines 269-297). They find MyDive by the id in the command that started each pane (window.luau,
+  lines 50-73), so they never touch a MyDive the owner opened another way. They never type or send.
+  They start it in ~/mydive/desk with mydive sit -- --session-id ID, or --resume ID if Claude
+  already has that conversation (window.luau, lines 83-87). Keep that working.
+
+SETTINGS THE CODE REALLY READS
+  before-we-send.txt   only the line preview, read by setting (473-481) for cmd_draft (line 596).
+                       The rest, "ask to send" and "preview by" too, is only text for the
+                       assistant. Changing "ask to send" doesn't stop the Yes or No
+  keep-out.txt         read each time it is needed
+  how-I-work.txt       copied into seat.txt at the start, like before-we-send.txt
+  where-to-look.txt    not read by the program
+  environment          MYDIVE_STATE (another state folder, which the checks use), MYDIVE_TERN,
+                       MYDIVE_PANE, MYDIVE_HISTORY, CLAUDE_CODE_SESSION_ID, WSL_DISTRO_NAME
+                       (line 529) and WSL_INTEROP (lines 179, 220)
+  Never used: look --brief (line 1516); agreed, sent_at and sent_t in jobs (lines 123, 129); session
+  in panes (line 201). Only check_v1.py (line 437) reads decisions in jobs (lines 123, 141), but
+  without it the runner in step 4 below stops with an error.
+
+NUMBERS THAT ARE THERE FOR A REASON
+  240 (line 372)      a longer burst shows up as "[Pasted text]" or "[Pasted Content]" and can't be
+                      checked. The ctrl+e between the pieces is a pause against that (line 448)
+  24,000 (line 38)    Claude cuts a command's output at 30,000 characters
+  4000 ms             while a request runs, a pane that moved less than four seconds ago still
+                      counts as working (lines 422, 643, 658, 673). Helpers pause between steps
+                      (inferred)
+  450 (line 700)      Claude Code shows about ten lines of the question. A longer text is cut
+                      there, and the question says so. Many short lines aren't counted (K38)
+  15 s (line 1396)    the limit for both hooks. No reason is recorded. A gate that takes longer
+                      doesn't block (K4), and one call to Tern may take 20 seconds (line 169)
+  "--" (line 356)     without it Tern doesn't type a line that starts with --
+  three (line 866)    a watch reports trouble only after seeing it three times in a row
+
+RULES THAT MUST KEEP HOLDING
+  Each with what holds it, and what would break it while everything still looks right. Where one
+  doesn't fully hold today, that is said.
+  1. Only cmd_send presses Enter, and no draft goes out by itself.
+     Held by enter (348-350), the only place that sends that key; press (342-345), which takes
+     only the keys in EDIT_KEYS (line 339); and type_text (353-356), which refuses control
+     characters. clean (359-369) takes hidden keys out first, and refuses a request that starts with
+     /, ! or &, because the helper would run it as a command.
+     Broken by another key in EDIT_KEYS, another tern("send", ...), a prompt on a new session's
+     command line (lines 518-523), which that session sends at once (line 507), or an update of
+     Claude or Codex in which ctrl+j sends instead of starting a new line. Only a live run shows
+     that last one.
+     Not held: write doesn't look again between the pieces (lines 443-449). If the pane turns into
+     a question or a shell meanwhile, the rest still goes in, and in a shell ctrl+j is Enter (K31).
+     Nor against what gets past the gate (rule 4): a hidden tern send can press Enter.
+  2. One Yes covers one text in one pane, and presses once.
+     Held by the fingerprint (lines 689, 718), by pressed before the key (line 720), and by asked,
+     written only by question (line 702), which only the gate calls (line 1460).
+     Not held: a change in the hidden part of a tall box (K5), spacing the fingerprint misses (K6),
+     and words typed between its last look and the key (lines 717-721, K31) go out unseen.
+     Broken by writing asked anywhere else, or by a smaller fingerprint. A No changes nothing in
+     the record, so a send that reached cmd_send without a new question would still press for an
+     unchanged text (K18). Only the gate and Claude Code stand in between.
+  3. The gate asks about every send.
+     Held by its "ask" (line 1460), by leaving send out of the approved commands (line 1395), and
+     by the permission mode default (line 1400).
+     Not held: a send that gets past the gate (rule 4) brings no question, and cmd_send presses if
+     that text was asked about before, also after a No (K18). In the home folder the owner's
+     auto-approve switch may say Yes (K1).
+     Broken by approving send beforehand, by a mode that doesn't ask, and by a new command that
+     sends: every name in SEAT (line 1423) but send is approved with any arguments. What follows
+     -- in mydive sit goes to Claude Code unchecked (line 1401), another --permission-mode too. How
+     Claude Code weighs those against the gate's "ask" was not tested.
+  4. The gate lets through one plain mydive command and nothing else, and refuses when in doubt.
+     Held by allowed (1429-1445), and by exit code 2 for every error it catches (lines 1465-1471).
+     Not held, two ways past it (K34). One: inside "..." line 1444 can pair a ' with the next ' on
+     the line and take out all that stands between. So mydive see "'$(ls)'" passes, and so does a
+     whole second command: mydive see "it's \x" ; ls ; 'y'. Refusing $( ) and backticks alone
+     doesn't close it. Two: line 1432 takes <<'ASK' for the start of a request also behind a #,
+     where bash reads a comment, and with a carriage return, a no-break space or another odd blank
+     right before or after 'ASK', which bash makes part of the marker. So mydive see a # <<'ASK'
+     passes, and bash runs the lines below it as commands. Refusing only # and \r doesn't close it.
+     And nothing makes the gate answer in time: one question makes several calls to Tern, each
+     allowed 20 seconds, and its limit is 15 (K4).
+     Broken by a crash, another exit code or slow work. According to Claude Code's documentation
+     such a hook doesn't block (K4). So a half-saved file with a syntax error leaves every open
+     MyDive with Claude Code's own rules only. From version 2.1.295 on, "onFailure": "block" would
+     change that. MyDive doesn't use it.
+  5. The assistant reaches files only through mydive, and mydive respects keep-out.txt.
+     Held by its three tools (line 1401), by the gate, by Read opening only state/shots (line 1464),
+     and by keep_out() in cmd_see, sessions and request.
+     Not held: the ways around under READING above, and what gets past the gate (rule 4). Claude
+     Code may also load its artifacts tool, which the gate doesn't see (line 1399, K44).
+     Broken by a tool that isn't in the gate's matcher (line 1399), as WebFetch is now (K24), or by
+     a new command that opens files without keep_out().
+  6. The owner's own typing is never erased or overwritten.
+     Held by write (415-459), which types only in an empty box or one owned() recognises, and stops
+     when anything else shows up while it erases (lines 424-441). cmd_cancel erases only what
+     owned() recognises, in the right program (lines 617-618).
+     Not held: a line break the owner adds inside a long line (line 398, K6), and words typed while
+     it erases, if they are gone before it looks (lines 433-438 and 619, K37).
+     Broken by comparing with squash() instead of owned(), which loses the owner's spacing, or by
+     unfinished=True for a draft that was checked, which accepts any beginning of it (line 395).
+  7. A draft never goes to the wrong window, pane or program.
+     Held by panes, find_pane, and who, which is checked right before typing (line 576), Enter
+     (line 675) and erasing (line 618).
+     Not held: with two programs in one pane, who() takes the first it finds, also a suspended one.
+     The question can name the wrong company, and a draft can land in a shell that still shows the
+     old box (K39).
+     Broken by going by titles or the focused pane, as the program before v1 did, or by skipping
+     who() for a pane MyDive didn't open.
+  8. An answer only comes with its own request.
+     Held by prompt_id (line 808), the match in took, the check for double reports (lines 803-806),
+     and the warnings in cmd_answer (lines 892-896).
+     Not held: a Claude reply whose id fits no job goes to the newest submitted one (line 836), and
+     nothing says so. A new draft can join a finished job, and get its old answer (K36).
+     Broken by matching on a helper's name, or by taking the newest job more often than now
+     (line 836).
+  9. A conversation changes only its own drafts.
+     Held by mine (147-150), in job_named, find_pane and cmd_draft, and by cmd_send (line 714).
+     Not held: another open conversation can take the drafts of a reopened one that hasn't spoken
+     yet (K19), and a command without a session id may change every draft (K30). Reading is held for
+     jobs, preview, quick and check, and for answer unless the reply has no job (line 877), but not
+     for thread and see (K3).
+     Broken by a new command that reads jobs() without mine(), or by a Claude Code that stops
+     giving CLAUDE_CODE_SESSION_ID to Bash. Every command would then count as a terminal.
+  10. The record only grows, and old rows keep their meaning.
+      Held by note, which only adds, and notes (68-78), which skips a broken line. After a line cut
+      short by a crash the next one is lost too, because it is written behind it. jobs replays every
+      row each time, also the ones from before v1.
+      Broken by renaming a kind or a field, or giving one a new meaning. A renamed kind is skipped,
+      and nothing says so. A row without a field that jobs reads as n["..."] stops nearly every
+      command with an error, and a helper's answer that comes in then is lost. So read a new field
+      with n.get("..."), because old rows don't have it.
+  11. Only what the owner typed counts as the owner's words.
+      Held by cmd_glance, which saves the message before anything slow (lines 1355-1356), and by
+      NOISE (lines 39-40), which leaves out what Claude Code puts in itself.
+      Broken by a new kind of such message after an update. check, decide and the next draft would
+      take it for the owner's words.
+  12. The owner knows which company gets a draft or a chat.
+      Held by the question, which names it (line 703), by the check on --by codex (line 995), and
+      by --ok. LEAVES names previews, quick answers and checks at each start (lines 1373-1374).
+      Just before one, only an instruction to the assistant holds it, and only for preview and quick
+      (how-I-work.txt, line 44). ahead says so afterwards (line 1005).
+      Not held: a preview by Astra can run unasked (K25). read and see bring in a chat without --ok
+      (K14). Answers, pane titles and words typed by hand into a helper go to Anthropic too (K33).
+      Broken by a new command that gives fast() a draft, the owner's words or other chats.
+  13. The hooks in a helper print nothing.
+      Held by cmd_submitted and cmd_done, which have no print. What the first one prints becomes
+      part of what the helper reads (line 736). Broken by a print there, even a test line.
+
+HOW TO MAKE A CHANGE
+  1. Read the rules above, and 5 Known problems.txt. Then get the owner's OK for each file you will
+     change. The program and check_v1.py aren't .txt files, the gate is a hook, and how-I-work.txt
+     and before-we-send.txt are the assistant's instructions. An AI session needs a separate OK for
+     each of those. A plan or a review isn't one.
+  2. Copy first. Put the program, as mydive.txt, and every file you will change in a new folder
+     rollback/before-NAME, the way rollback/before-send does. Never copy state/ or the old record in
+     rollback/before-v1.
+     To undo your change, put those copies back while MyDive and its helpers are closed. Use cp
+     without -p, not mv: the copy isn't allowed to run, and the program must be. Afterwards
+     ls -l ~/mydive/mydive has to start with -rwx. If it can't run, no hook runs and nothing is
+     blocked (rule 4). The same goes for putting a new version in place. Rows your version wrote
+     stay in the record, so the old program must be able to read them. Test that in a case that
+     writes such rows and then reads them with the build you would go back to:
+       old = runpy.run_path(str(PROGRAM.parent / "rollback/before-NAME/mydive.txt"))
+       d.check("The old build reads the new rows", old["jobs"]() is not None)
+     Don't use back-to-before-v1.sh for this. It brings back a program without a gate, which presses
+     Enter once the owner has said anything after the draft, and it can overwrite the saved v1
+     (K20). Only the owner decides that. The build before this one, in rollback/before-send, has no
+     command that presses Enter, but its gate has the same holes (rule 4).
+  3. Keep the change away from what is open. An open MyDive and its helpers run ~/mydive/mydive for
+     every hook and command, so a half-saved file leaves the gate open (rule 4). Ask the owner to
+     close MyDive and its helpers first. A helper reports each answer once, so a report that meets a
+     half-saved file is lost. Or write the new version as ~/mydive/mydive.new.txt, test that, and
+     put it in place once everything is closed. It has to be in ~/mydive, because the program looks
+     for its text files in its own folder (line 31).
+     In that folder mydive.new.txt also uses the owner's real record and panes. Even jobs writes
+     rows (lines 657, 660). So never run it by hand, only through the runner in step 4.
+  4. Test without panes, models or the owner's record. Never run check_v1.py as it is: its case
+     old_thread opens a private copy of the old record. This runs all the other cases, on the
+     program named in its first line:
+
+python3 -B - ~/mydive/mydive <<'EOF'
+import hashlib, sys
+from pathlib import Path
+program, suite = Path(sys.argv[1]).resolve(), Path.home() / "mydive/review/check_v1.py"
+old, text = 'PROGRAM = Path(__file__).resolve().parents[1] / "mydive"', suite.read_text()
+assert old in text, "that line is gone from check_v1.py, so this would test the wrong file"
+sys.argv = ["check_v1.py"]
+g = {"__name__": "suite", "__file__": str(suite)}
+exec(compile(text.replace(old, f"PROGRAM = Path({str(program)!r})"), str(suite), "exec"), g)
+for f in g["cases"]:
+    if f.__name__ != "old_thread":
+        g["run"](f)
+r = g["results"]
+sha = hashlib.sha256(program.read_bytes()).hexdigest()[:16]
+print(sha, sum(r), "passed,", len(r) - sum(r), "to review")
+EOF
+
+     Then, on the same path:  python3 -B ~/mydive/review/send-checks.txt ~/mydive/mydive
+     Today: 209 passed and 1 to review (one_door, K23), then 24 passed.
+     As printed, both lines test the installed program. For a new version put
+     ~/mydive/mydive.new.txt in both. The runner's last line starts with the hash of the file it
+     tested, so compare that with sha256sum. send-checks.txt doesn't say which file it tested, and
+     if the PROGRAM line in check_v1.py ever changes, it silently tests the installed one (line 6).
+  5. What the cases cover, in check_v1.py unless named:
+     typing and keys         hidden_keys, commands, one_door, long_text, failed
+     the gate and the Yes    gate, and all of send-checks.txt
+     the pane lock           watch_during_change, enter_during_change
+     boxes                   shaded_boxes, narrow_claude, unsafe_boxes, partial_boxes,
+                             status_footer, claude_suggestion, footer_questions, real_screens
+     window, pane, program   wrong_window, ambiguous, near_match, shell, busy, occupied, edited
+     ownership               other_seat, owner_gone, restart
+     answers                 manual, edited_then_sent, something_else, codex, codex_followups,
+                             codex_turns, codex_interrupt, duplicate, late, reused_name, states
+     reading, other chats    file_end, closed_folders, quiet_glance, recall
+     looking ahead           preview, companies, answers_with_preview
+     a program that asks     question, new_folder, changed_dialog
+     drafts                  basic, revision, right_pane, emptied, flow
+     nothing goes by itself  my_enter, reaction, two, windows
+     decisions, old answers  decisions, old_answer, old_helper, unseen_behind_new_draft
+     Passing proves less than it seems. No case runs the real tern, my_pane, who, alive or fast. The
+     suite puts stand-ins in their place (check_v1.py, lines 53-55), so a broken who or alive passes
+     everything. On December 30 the program was broken in memory in twelve ways, and all 234 results
+     stayed the same: a new helper that starts with a prompt, "enter" in EDIT_KEYS, pressed written
+     after the key, a send without the pane lock, a send without who(), a gate that isn't called for
+     Read, chats that ignore closed words, an empty NOISE, an assistant that loads all of the
+     owner's settings, a cancel without owned() (line 617), and no stop at line 428 or line 681.
+     Also not covered: the check and thread commands, the loop in watch (lines 849-869), see on a
+     pane, a folder or a picture, look and find beyond their refusal, PDF files, the screen picture,
+     the buttons, the real hooks, the holes in rule 4, and most of K1 to K48.
+     A new case looks like this. The pretend Tern stops on a command or key it doesn't know
+     (check_v1.py, lines 85, 106):
+
+@case
+def my_change(d):
+    code, out = d.draft()          # types into pane 91, "blue", a pretend Claude
+    d.check("What must hold", code == 0 and not d.submitted(), out)
+
+  6. Only a live run shows that the Yes or No appears with the text and that a No stops it; that
+     Enter reaches the pane; that Claude and Codex still draw their boxes the way read_box expects
+     (add a new screen, from tern capture NUMBER --ansi, to review/screens.json); that their
+     reports keep the same field names; and that the gate answers within 15 seconds. No record shows
+     today's build working live (K2). One send was approved (K1), but what came of it isn't known.
+     review/v1-evidence.txt is about an older build. Use a separate Tern, MYDIVE_STATE set to a new
+     empty folder, and made-up text, as that evidence did, and only when the owner agrees. Without
+     MYDIVE_STATE it lands in the real record.
+     To run a new version live, don't start mydive.new.txt. Its hooks would run the new file, but
+     the assistant's commands the installed one: they look for the name mydive in the program's
+     folder (lines 1388, 1391). And if the new file isn't allowed to run, there is no gate (rule 4).
+     Put the new version in a folder of its own, named mydive and allowed to run, with copies of
+     how-I-work.txt, before-we-send.txt and keep-out.txt, and start it by its path.
+  7. Update what describes the program:
+     the help text at the top (lines 2-28), and LEAVES (lines 1372-1376), shown at each start
+     SEAT (line 1423), for a new command the assistant may run. Every name in it but send is also
+       approved beforehand (line 1395). A command that sends needs the same exception there, and its
+       own question in cmd_gate
+     START HERE.txt for the owner, and how-I-work.txt for the assistant. The second is the owner's
+       own file: show the new lines and get an OK before you change it. It lists the commands
+       (how-I-work.txt, lines 68-77), contradicts itself about previews (K22), and names a section
+       that was renamed (how-I-work.txt, line 74). Open conversations keep the old text
+     check_v1.py (line 284): one_door expects two places that send keys and finds three (K23). It
+       fails whatever EDIT_KEYS holds, so correct it before you rely on it. Add a case for your
+       change
+     START HERE.txt (line 50) and check_v1.py (line 1) still say to run check_v1.py as it is, and
+       that opens the private copy of the old record
+     both copies of the buttons, if you change them or how they start MyDive
+     these files: the new hash, every line number, and any K that your change fixes

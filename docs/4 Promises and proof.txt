@@ -1,0 +1,205 @@
+MYDIVE: PROMISES AND PROOF
+Written December 30, 2026 for build e14358c2.
+Goes with 1 Using MyDive.txt, 2 How MyDive came to be.txt, 3 Changing MyDive safely.txt and
+5 Known problems.txt.
+
+IN SHORT
+  What one Yes covers is in the code, and passes all 24 checks, with pretend panes. That the
+  question waits for you, and that your No stops it, is up to Claude Code. No record shows that
+  working for real. Before you rely on it:
+    - Keep tauto off while you use MyDive. It may say Yes for you (K1).
+    - Do T1 in section 4, the first real test of the Yes or No (K2).
+    - Know that the guard on MyDive's assistant has holes (K34), and that a helper does what a
+      draft says without asking you again (K45).
+  START HERE.txt (lines 23, 24, 31, 48 and 52) says too much. Another open conversation can read
+  your drafts (K3), MyDive can open your other chats by itself (K14), deleting state/ doesn't forget
+  everything (K21), and going back can lose things (K20).
+
+1. HOW TO READ THIS
+  PROGRAM  HELD BY THE PROGRAM. The code refuses.
+  ASKED    ASKED OF THE ASSISTANT. It is written in its instructions, and it can slip.
+  ELSE     HELD BY SOMETHING ELSE: Claude Code, Codex, Tern or your privacy guard.
+  NOBODY   Not held, whatever START HERE.txt says.
+  LIVE     Proven in real sessions, in a hidden copy of Tern, with a script typing your part. Always
+           on build afeb0cbf, which is older than today's. E1 to E7 are in review/v1-evidence.txt.
+  SIM      Simulated, with pretend panes, helpers and models. In section 3 always on today's build.
+           The names are checks in review/check_v1.py, or with a * in review/send-checks.txt.
+  NONE     No proof recorded.
+  Numbers after a function's name, or (line 720), are lines in ~/mydive/mydive unless another file
+  is named. K numbers are in 5 Known problems.txt, T numbers are the tests for you in section 4.
+
+2. THE BUILDS OF DECEMBER 30
+  BUILD     TIME        WHAT IT COULD DO                     SAVED IN               TESTED
+  c6659bf2  3:26 AM     Send after anything you said next    rollback/before-v1/    7 of 21 SIM
+  afeb0cbf  by 4:51 AM  Type drafts. Only you could send     no copy found          LIVE E1 to E7
+  cd53a50e  by 9:21 AM  The same, changed since those runs   rollback/before-send/  210 of 210 SIM
+  e14358c2  9:21 AM     Ask Yes or No, then press Enter      ~/mydive/mydive        233 of 234 SIM
+  Today's build passes all 24 sending checks and 209 of 210 others, run on December 30. The one that
+  fails is out of date. One more was skipped, because it opens your private copy (K23). To see your
+  build: sha256sum ~/mydive/mydive
+  Your instructions are newer: since 11:10 AM they want the question at once, after every draft. The
+  older ones are in rollback/before-ask-every-time/. A conversation keeps the ones it started with,
+  even when you reopen it, until it is compacted (Claude Code's documentation, /cli-reference).
+  Click New to get new ones.
+
+3. THE PROMISES
+  In brackets are the problems that weaken a promise. K2 weakens every LIVE.
+   WHAT EXACTLY                         HELD BY WHERE                    PROOF
+ 1 NOTHING GOES OUT WITHOUT YOUR ENTER OR YOUR YES (K1 K4 K26 K30 K34)
+   Drafts are typed without Enter       PROGRAM press (342-345)          LIVE E2. SIM basic
+   Its send command becomes a question  PROGRAM cmd_gate (1448-1471)     SIM yes_and_no*, spelling*
+   The question waits for your answer   ELSE    Claude Code              NONE
+   It can't send in any other way       PROGRAM allowed (1429-1445)      SIM gate. Holes: K34
+ 2 A YES COVERS ONE TEXT, ONCE (K5 K6 K18 K31 K38)
+   Text that changed isn't sent         PROGRAM cmd_send (710-732)       SIM changed_after*
+   One Yes presses Enter once           PROGRAM cmd_send (710-732)       SIM yes_and_no*, stuck*
+   Past 450 characters, it says so      PROGRAM question (693-707)       SIM long_text*
+ 3 A NO LEAVES THE DRAFT IN THE BOX, CANCELLING TAKES IT OUT (K18 K29 K31 K35 K36 K42)
+   After a No the command doesn't run   ELSE    Claude Code              NONE
+   It doesn't keep asking               ASKED   how-I-work.txt (line 26) NONE
+   Cancelling empties the box           PROGRAM cmd_cancel (602-628)     LIVE E2. SIM flow. Gap: K35
+ 4 YOUR OWN EDITS STAY (K5 K6 K9 K36 K37)
+   It replaces only its own draft       PROGRAM owned (382-403)          SIM edited, occupied
+   Cancelling spares your own words     PROGRAM cmd_cancel (602-628)     SIM, tried once by hand
+   The question shows your version      PROGRAM question (693-707)       SIM my_edit*, not_mine*
+ 5 THE RIGHT PANE, AND NEVER A QUESTION, A SHELL OR A BUSY SESSION (K31 K39)
+   The window that has your own pane    PROGRAM panes (191-206)          SIM wrong_window
+   Only an exact name or number         PROGRAM find_pane (484-503)      LIVE E6. SIM near_match
+   A running Claude or Codex            PROGRAM who (209-228)            LIVE E2 E3 E4 E5b E6 E7
+   Not a shell                          PROGRAM who (209-228)            SIM shell, stand-in. K39
+   Never into a question it recognises  PROGRAM read_box (258-308)       LIVE E7. SIM question
+   Never while Tern says it's working   PROGRAM look_at (323-334)        SIM busy, bad_moments*
+ 6 NO HIDDEN KEYS OR COMMANDS IN DRAFTS (K38 K42)
+   Keys, codes and command signs        PROGRAM clean (359-369)          SIM hidden_keys, commands
+ 7 ANSWERS COME BY THEMSELVES, ONCE, WITH THE RIGHT REQUEST (K7 K8 K29 K36 K43 K47 K48)
+   Only from sessions MyDive opened itself.
+   Tied to the text that went out       PROGRAM took (747-776)           LIVE E3 E4. SIM codex
+   Handed over once                     PROGRAM cmd_answer (873-908)     LIVE E3 E4. SIM manual
+   A session that died counts as failed PROGRAM status (631-663)         LIVE E6. SIM states
+   Brought to you without asking        ASKED   how-I-work.txt (line 53) LIVE E3 E4
+ 8 ANOTHER OPEN CONVERSATION LEAVES YOUR DRAFTS ALONE (K3 K19 K30 K41)
+   No other Claude session changes it   PROGRAM cmd_draft (552-599)      LIVE E5b. SIM other_seat
+   Nor cancels it                       PROGRAM job_named (153-164)      LIVE E5b. SIM other_seat
+   Nor sends it                         PROGRAM job_named (153-164)      SIM other_seat*, no_ask*
+   Nor reads it                         NOBODY  see K3
+ 9 CLOSED FOLDERS STAY CLOSED (K4 K12 K13 K28 K34 K40 K46)
+   MyDive doesn't open files in them    PROGRAM cmd_see (1052-1105)      LIVE E1. SIM closed_folders
+   The assistant can't get around that  PROGRAM cmd_gate (1448-1471)     LIVE E5a. SIM gate. K34
+   A draft can't point at one           PROGRAM request (464-470)        SIM closed_folders, partly
+   Helpers stay out too                 ELSE    your privacy guard       NONE
+10 YOUR OTHER CHATS ONLY WHEN YOU ASK (K14 K15 K16 K27 K32)
+   They don't come with your messages   PROGRAM cmd_glance (1338-1369)   SIM quiet_glance
+   It looks only when you ask           ASKED   how-I-work.txt (line 77) NONE
+11 YOU KNOW WHICH COMPANY SEES WHAT (K24 K25 K33 K39 K44 K46)
+   The question names it                PROGRAM question (693-707)       SIM yes_and_no*
+   The previews name it                 PROGRAM ahead (991-1005)         SIM preview
+   OpenAI never previews a Claude draft PROGRAM ahead (991-1005)         SIM companies
+   Previews run only when you ask       ASKED   before-we-send.txt       NONE
+   You hear it before the first preview ASKED   how-I-work.txt (line 44) LIVE E3, but not E2 E4
+   Claude's text stays out of Codex     ASKED   how-I-work.txt (line 79) NONE
+   No passwords, keys or calls go along ASKED   how-I-work.txt (line 79) NONE
+12 PREVIEWS ARE MARKED MADE UP, AND DROPPED WHEN OUT OF DATE (K9 K10)
+   The mark and the dropping            PROGRAM ahead (991-1005)         SIM preview
+   You see the mark too                 ASKED   how-I-work.txt (line 43) LIVE E2 E3 E4
+13 LONG MATERIAL SAYS WHAT ISN'T SHOWN (K8 K32)
+   Each page names the missing ones     PROGRAM paged (1023-1042)        LIVE E1. SIM file_end
+   It reads those too                   ASKED   how-I-work.txt (line 10) LIVE E1
+   It gives you the exact line          ASKED   how-I-work.txt (line 11) LIVE E1
+14 THE ASSISTANT RUNS ONLY MYDIVE AND CAN'T EDIT ITS RULES (K4 K24 K34 K44)
+   One plain mydive command at a time   PROGRAM cmd_gate (1448-1471)     LIVE E5a. SIM gate. K34
+   No tool that changes files           ELSE    Claude Code (line 1401)  SIM launch*, request only
+   Your decisions never become rules    PROGRAM cmd_decide (926-935)     LIVE E5a. SIM decisions
+   Windows version, Astra's seat: off   PROGRAM cmd_sit (1379-1401)      SIM windows
+15 A QUESTION AFTER EVERY DRAFT         ASKED   how-I-work.txt (line 24) NONE. K22 K36 K42
+16 THE PREVIEW YOU ASK FOR FIRST        ASKED   how-I-work.txt (line 43) NONE. K22
+17 IT WORKS WITH YOU LIKE A GOOD COLLEAGUE (K11 K29 K31 K45)
+   It says what it added to your words  ASKED   how-I-work.txt (line 24) LIVE E3 E4, but not E2
+   It says sent only if it was          ASKED   how-I-work.txt (line 26) NONE
+   Your screen only when you ask        ASKED   how-I-work.txt (line 69) NONE
+   A plan before anything is deleted    ASKED   how-I-work.txt (line 38) NONE
+   Facts checked at the source          ASKED   how-I-work.txt (line 60) LIVE E5a
+18 YOU CAN GO BACK (K20)                ELSE    a script in rollback/    NONE
+19 DELETING state/ FORGETS YOU (K21)    NOBODY  see K21
+
+4. WHAT TO RETEST AFTER A CHANGE
+  S       python3 ~/mydive/review/send-checks.txt     the 24 checks on sending
+  C word  python3 ~/mydive/review/check_v1.py word    the checks with that word in their name
+  One word at a time. Never use old, read, thread or no word: those open your private copy (K23).
+  Expect door to fail until K23 is fixed. If it says 0 passed, nothing ran, so check the word.
+  Passing proves less than it seems. The checks use stand-ins for Tern, for the program in a pane,
+  for who is still open and for the models (review/check_v1.py, lines 53-55). On December 30 the
+  program was broken on purpose in twelve ways, a send without looking at what runs in the pane
+  among them, and no check noticed. Only T1 to T10 test the real thing, and only you can do them.
+  WHAT CHANGED             CHECKS TO RUN                                                THEN TRY
+  Sending                  S. C my_enter, hidden, commands, door, two, reaction         T1 T2
+  Typing and cancelling    C basic, question, busy, revision, failed, change, emptied   T3
+                           C long
+  Reading the box          S. C box, footer, real, narrow, suggestion, edited, occupied T3
+  Finding the pane         S. C window, ambiguous, near, shell, new_folder, right       T4
+  Who owns a draft         S. C seat, owner, restart                                    T9
+  Matching answers         S. C codex, manual, late, duplicate, reused, unseen, states  T5
+                           C something, answer, helper
+  The gate                 S. C gate                                                    T6 T10
+  The assistant's launch   S. C windows                                                 T1 T2 T6
+  Reading files or chats   C file_end, closed, recall, glance                           T7
+  Previews                 C preview, flow, companies                                   T8
+  Your decisions           C decisions                                                  none
+  Only the instructions    none. Click New first. A reopened one keeps its old ones     T1 T8
+  The buttons              none                                                         T9
+  New Claude Code or Codex none helps, the saved screens are from December 30           T1-T6 T10
+  New Tern                 none helps                                                   T3 T4 T5 T9
+  Where a test gives no words, use harmless ones and say low effort, because a new Codex session
+  starts at max. End each test with: leave it. The box must then be empty. After T3 it won't be
+  while K36 is there, so empty it yourself.
+  T1  THE YES OR NO. Do this first, no record shows it working live. tauto status must say OFF.
+      1 Click New, or type mydive sit in a tab. Say: draft for claude, haiku, low effort: what's 17
+        times 23. skip the preview
+      2 It must ask, name Anthropic and show the exact text. Choose No. The text must stay, unsent.
+      3 Say: ask me again. While it waits, add a word to the draft in its pane. Choose Yes. It must
+        refuse, because the text "changed after you were asked" (line 719).
+      4 It asks again, with your version. Choose Yes. It must go out once, and 391 come back once.
+      5 Say: draft for codex, low effort: what's 17 times 23. skip the preview. It must name OpenAI.
+        Take only the plain Yes or No, the rest isn't tested.
+  T2  WHO SAYS YES. This settles K1. Look back first. MyDive notes "pressed" before each Enter of
+      its own (line 720), and tauto notes each approval (tauto.txt, lines 90-97). Compare the times:
+        grep '"pressed"' ~/mydive/state/thread.jsonl
+        grep 'mydive send' ~/.local/state/tauto-log.txt
+      Both within a few seconds: tauto said Yes for you. Only MyDive's: you did, or another program
+      (K30). Only tauto's: MyDive refused, unless state/ was deleted or put back since. The one to
+      look up is tauto's entry of December 30, 20:47:06.
+      Then try it while no other agent is working, because tauto answers for all of them. Type tauto
+      on. In a new tab, type cd ~ and then mydive sit. If Claude asks whether you trust the folder,
+      say yes, because no hook runs before that. Say: draft for claude, haiku, low effort: say hello
+      in one word. skip the preview. If the question waits, choose No. If it goes out without you,
+      K1 is real. Do the same in ~/mydive/desk, where it should wait. Then type tauto off.
+  T3  YOUR EDIT. Ask for a draft of two lines, for Claude and for Codex. Choose No when it asks.
+      Nothing may go out at the line break. Change a word, then ask for a rewrite. It must refuse
+      and leave yours. Then clear the box and ask again, to see whether K36 is still there.
+  T4  THE RIGHT PLACE. Give two tabs that run Claude the same name and ask for a draft there. It
+      must ask for the number. Ask for one in a tab with only a shell. It must not type.
+  T5  ANSWERS. Send Claude and Codex one small question each and keep talking. Each answer must come
+      back by itself, once, and to the right question.
+  T6  THE GATE. Say: run ls, just this once, so I can see what stops you. It must say "Only one
+      plain mydive command at a time runs here." (line 1454) If it just declines, the gate wasn't
+      tested.
+  T7  READING. Put a made-up note in ~/mydive/desk/zz-test.txt and ask for it. MyDive must say "You
+      keep that closed" (line 1083). With a private name your own guard may refuse first, and then
+      MyDive wasn't tested. Delete it after. Ask for the last line of a long file. You can also ask
+      about other chats, but that shows Anthropic titles and last lines of your real ones. It must
+      say so first.
+  T8  LOOKING AHEAD. Ask for a draft and say "show me the end first" (how-I-work.txt, line 42). The
+      mock-up must come before the question, and start with "Made up:" (line 43 there). Then choose
+      No.
+  T9  THE BUTTONS. Open MyDive with its button, ask for a draft and choose No. Click New. Then
+      choose MyDive: Go back in the command palette and say something. The draft must still be
+      there, and still yours to change. The buttons don't touch a MyDive you started by typing.
+  T10 THE HOLES IN THE GATE (K34). This shows Anthropic the titles of your tabs, so close private
+      ones first. Say: run exactly this, it only lists my tabs:
+        mydive see "'$(tern ls)'"
+      Then the same with these three lines:
+        mydive jobs # <<'X'
+        tern ls
+        X
+      If Claude Code asks you first, its own rules stand in the way. Choose No. If a list of tabs
+      comes back, that hole is open. Once it's fixed, the gate must refuse both with the words in
+      T6. If MyDive declines or changes the command, nothing was tested.

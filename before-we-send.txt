@@ -1,0 +1,11 @@
+# What happens before a draft goes out. Change a word here, or just say it out loud while we work.
+# Each can be: always, long jobs, when I ask, or never. A long job is research, building, or anything on max effort.
+
+ask to send: always       # a Yes or No every time a draft is ready. Nothing goes out without it
+preview: when I ask       # show me what the finished result would probably look like. It was "long jobs" until Dec 30
+alike: when I ask         # did I ask for something like this before, and how did it end. Shows Anthropic parts of my other chats
+check: when I ask         # a second model names what in the draft wasn't in my words. Only tell me if it finds something. Also was "long jobs"
+questions: when it matters, one at a time, only if my answer would change the result
+versions: when I ask      # two or three different finished results, so I can point at the one I mean
+quick: when I ask         # the same prompt answered right now by a fast model, from memory
+preview by: claude        # shows the draft to Anthropic. codex shows it to OpenAI, and works only for a draft that is for Codex

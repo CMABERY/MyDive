@@ -1,0 +1,10 @@
+# What I know: where the good sources are. One line each: what it is, then where. The seat points helpers here and lets them read for themselves.
+# Add lines as you go. Leave out calls, family messages and anything in keep-out.txt.
+
+How I want instructions written, and why less is more: /mnt/c/Users/cmabery/Documents/Skydive/Model instruction approach/
+What seemed to make the December 26 game screen better, cause not proven: /mnt/c/Users/cmabery/Documents/Skydive/AI workflow notes.txt
+How my sessions reach each other in Tern, tested: /home/cmabery/lab/Agents-talking-in-Tern.txt
+Dry Dive, my sealed local build, what it promises and what it can't do yet: /mnt/c/Users/cmabery/AppData/Roaming/Claude/scratch-workspaces/98ef7c10-2db3-44a9-9e22-7e1a9c56c1eb/05ca5f2b-12b3-4b4d-88c0-1775b75b540f/scratch-2026-12-30-13dccb/buadive-local/README.md
+What is known about how OpenAI's Skydive stores things: /home/cmabery/skydive-prompt-check/skydive-prompt-findings.txt
+Why this tool exists, the options, and the test results: /home/cmabery/mydive/What to build.txt
+What MyDive v1 does, what it can't do, and what leaves the PC: /home/cmabery/mydive/START HERE.txt

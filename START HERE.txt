@@ -1,0 +1,52 @@
+MYDIVE V1
+December 30, 2026. This file says what is true now. "What to build.txt" is the story of how it got here.
+
+START
+  In a Tern tab, in the folder you are working in:
+
+      mydive sit
+
+  Claude may ask once whether you trust the folder, here or in a pane it opens. Only you can answer that.
+
+
+HOW IT GOES
+  Point        "read that file, what do I need to decide"             It answers with the exact line behind it.
+  Draft        "draft that for codex"                                 It appears beside you. Edit it, or say what to change.
+  Look ahead   "show me the end first"                                A made-up version of the result, marked "Made up".
+  Send         Every time a draft is ready it asks you Yes or No, the way Claude asks before it deletes a file. Yes sends that
+               exact text, once. No leaves it in the box. You can also press Enter in that pane yourself.
+  Keep talking The answer comes to you by itself, once, with the request it belongs to.
+  Or don't     "leave it"                                             The draft is taken out. Nothing was sent.
+  Also         "what did we do last time", "have I asked this before", "give me a few versions", "ask me"
+
+WHO DECIDES
+  You. MyDive can't send without your Yes. If you changed a draft yourself, yours stays, and the question shows your version.
+  A draft belongs to the conversation that made it, and another open one can't send, change, cancel or read it. When sessions
+  disagree about a fact, it goes to the source. When it is a trade-off, it asks you, and keeps your answer for that one job
+  or question. Lasting rules you write yourself, in how-I-work.txt.
+
+WHAT LEAVES THIS PC
+  To Anthropic   what you say to it, what you point it at, and the drafts it previews, checks or answers quickly
+  To OpenAI      a draft meant for Codex: when it is sent, or earlier if you ask Astra for the preview
+  Not sent       your other chats, unless you ask for them, and the folders in keep-out.txt
+
+WHAT IT CAN'T DO
+  - Reach the desktop apps, ChatGPT or your browser. It works with Claude and Codex panes in the same Tern window, in Ubuntu.
+  - Bring back an answer from a pane it didn't open. It can draft there. Tell it when the answer is in.
+  - Stop a helper from opening files. keep-out.txt binds MyDive. Your privacy guard has to hold the helpers.
+  - Undo an Enter you press while it is still typing. Wait until it says the draft is in the box.
+  - Show all of a long draft in a small Codex pane. It tells you when it could only check the end.
+  - Judge like you. Previews, versions and comparisons come from a model, and it can miss things.
+  Off in v1: sending without asking, the Windows version, and Astra in this seat. Voice and seeing your screen live are not part of it.
+
+COST
+  New Codex sessions use your own default, Astra at max effort in fast mode. Say "low effort" when that is enough.
+
+YOUR FILES
+  how-I-work.txt       how it treats you            before-we-send.txt   when it shows previews and checks
+  keep-out.txt         folders it never opens       where-to-look.txt    your good sources
+  state/               your record. Delete it to forget everything
+
+CHECK IT          python3 ~/mydive/review/check_v1.py       none of these checks touches Tern or a model
+PROOF             ~/mydive/review/v1-evidence.txt
+GO BACK           ~/mydive/rollback/back-to-before-v1.sh    keeps everything, and says how to come forward again

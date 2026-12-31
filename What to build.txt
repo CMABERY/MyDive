@@ -1,0 +1,296 @@
+NOTE, 5 AM: this is how we got here. MyDive v1 changed some of it, above all that only you can send. START HERE.txt says what is
+true now.
+
+WHAT WE NEED TO BUILD, AND THE PROOF SO FAR
+December 30, 2026. Written by Claude (Opus 5.6). Private: keep it on this PC.
+
+
+1. THE ANSWER
+------------------------------------------------------------------------------------------
+Build the part Skydive played between you and the other models, and rent the rest.
+
+You talk to one quick assistant in a Tern tab. You point it at things and it reads them for you
+and brings back what you can act on. It types the next prompt into another session's own box,
+live, in a pane beside you. You shape it together, and it goes out only when you say so.
+
+Changed at 3:15 AM after your first run. The first version sent requests at once and gave you no
+way to say "just draft this, over there". You said that removed what makes Skydive special, and
+you were right. Sending now always waits for you.
+
+
+2. WHAT YOU ACTUALLY USED SKYDIVE FOR
+------------------------------------------------------------------------------------------
+In your own words, from the Codex conversation you pasted:
+
+  "being able to actively see and review what the models themselves are seeing"
+  "quickly parse the responses ... synthesize for my judgement, and jump to the content"
+  "quick responses and fast, yet savvy (for the speed) replies"
+  "I had it construct prompts for models downstream"
+  "never affect that actual trajectory of the originating session"
+
+And from your saved note on instructions: "I cannot catch and correct everything every single
+time."
+
+Which inputs were Skydive's. You told me it wrote your prompts, and the December 26 requests in
+Claude show it: "the user" or "we" where you would say "I", no typos, and limits at the end.
+The third column is my inference, not your words.
+
+  WHAT SKYDIVE TYPED                       WHAT IT WAS FOR         WHAT YOU PROBABLY SAID
+  10:33 AM  "throw out a lot more          Go wider before         don't build yet, just give me
+  original, varied game ideas"             choosing                way more ideas
+  10:34 AM  "games within a game was       Undo Skydive's own      that was just an example, my
+  only an example"                         emphasis a minute       examples are getting in its
+                                           earlier                 head
+  10:44 AM  "These ideas aren't good       Raise the bar, using    none of these are good enough
+  enough"                                  your taste
+  11:33 AM  "The user wants this fixed,    Find out what DevGov    what even is this? can we just
+  and wondered whether DevGov could be     is first                remove it?
+  removed ..."
+  11:36 AM  "The user saw the first        Turn a gut reaction     I don't like it
+  pass and doesn't like it"                into faults to fix
+  11:41 AM  "I don't want DevGovernor      Remove it, but only     just get rid of it
+  on this PC"                              with a plan first
+  11:43 AM  "The user says B looks         Carry a side-by-side    B's better than A, but I still
+  better than A"                           judgment                like MW's more
+  11:55 AM  "'Gambla' (phonetic            Protect a real          save Gambla, clear the rest
+  spelling)"                               project
+  12:22 PM  "Are there any Skydive         Find a replacement      is there anything like this
+  clones that are actually good"           that costs less usage   that doesn't eat my usage?
+
+Checked against what came next:
+  - 10:34 corrects 10:33. Skydive had written your example in as a direction. So the writer
+    can drift too, and you were the one catching it.
+  - 11:41 shows what Skydive added: you wanted it gone, it asked for a reversible plan first.
+  - "Phonetic spelling" means it had only heard the name. You were talking to it.
+  - I can't tell who noticed the blocky minimap at 11:43, you or Skydive.
+  - I think the message that started this session has both voices: Skydive's wording first,
+    then your own lines, such as "Today's chats were a bit of a dumpster fire."
+
+What Skydive did for you, then: heard a reaction, looked at the screen, wrote the request,
+added limits, put it in the right window, and came back with what mattered.
+
+
+3. WHAT TODAY SHOWED
+------------------------------------------------------------------------------------------
+Your messages to Claude only. Codex's logs are locked, so they are not counted.
+
+                              December 26        December 29 and 30
+  Messages                    70                 50
+  Pasted by hand              21,579 characters  1,084,730 characters
+  Typed in the desktop app    40 of 70           44 of 50
+
+On December 26 Skydive carried things. In the last two days you did. The work was different
+too, so this doesn't prove the cause, but the failures point the same way:
+
+  - Whole conversations were pasted with no question, and the models guessed one.
+  - Claude took "skydive" to mean OpenAI's, twice, until you corrected it.
+  - Codex asked you where your build was while another chat was busy building it.
+  - Claude judged the December 26 run before looking. You had to say "see for yourself".
+  - You asked for a prompt for "the other working codex session", then had to carry it over.
+  - In your apartment search, by Claude's reading, Codex filled in things you never said and
+    followed them.
+
+None of these is mainly a memory problem. They are about carrying, context, and nobody
+checking the request against what you meant. That is why the database is not the answer. What
+you wanted from it, "what did we do last time", comes with the thread this tool keeps.
+
+
+4. THE OPTIONS
+------------------------------------------------------------------------------------------
+  Make BUA Dive the thing you talk to.
+      No. You already tried this on December 27, with Opus 5.6, and its log shows why it felt
+      finicky. It acts every three spoken words, so "in tern" and "Or something." became new jobs.
+      It asked what the new prompt should be about five times. Its instructions describe a robot
+      that clicks, not someone working with you. I replayed three of your lines with the same
+      model and this tool, and it understood all three.
+
+  Use BUA Dive's hands later, for windows Tern can't reach.
+      Yes, if you miss it. It could type a draft into the desktop app or a browser. Not tested.
+
+  Get hold of OpenAI's own Skydive instructions.
+      Not possible to read, as far as the December 27 check could find, and not needed. The job
+      is in how-I-work.txt, in your terms.
+
+  Add the cloud to Dry Dive.
+      No. Its promise is that nothing leaves and nothing is stored. Keep it for that.
+
+  Start with a history database.
+      No. See section 3.
+
+  Only a note telling agents about Tern.
+      Works: 26 of 26 in your December 27 tests. But Tern can't reach the desktop app, where
+      44 of your last 50 messages to Claude were typed.
+
+  Carly, Tern's own assistant.
+      The closest thing already installed. She sees every tab and can start agents. She runs
+      on OMP's sign-ins, and her manual says there is no approval step on what she can do.
+      Not tested.
+
+  One quick assistant with a small tool, inside Tern.
+      Chosen. It is the only one that passed on your real moments.
+
+Opus or Astra? Both write good requests, and both start answering in about 2 to 3 seconds. I
+put Opus in the seat because it glances at your Claude chats, and with Astra there all of that
+would go to OpenAI. Astra works well as a helper.
+
+
+5. THE PROOF
+------------------------------------------------------------------------------------------
+Real agents, your real chats, or your real December 26 moments. The spoken lines in the
+December 26 tests are my reconstructions.
+
+  WHAT YOU NEED              WHAT I TESTED                                RESULT
+  Quick replies              An open session, 4 new questions             First words in 2.4 to 6.8 s
+  Keeps talking while        Talking while two helpers ran, 4 runs        First words in 1.5 to 2.7 s
+  others work
+  Knows what I mean          4 loose lines about today's chats, one of    4 of 4 right. A plain Claude
+                             them your exact words                        asked if I meant a real jump
+  Writes my request          4 December 26 moments, 6 model settings      Good from Opus and Astra
+  Doesn't drift from         24 checks on requests that drifted, 24 on    24 of 24 caught. 5 of 24 good
+  what I said                good ones                                    ones held back by mistake
+  Carries it, no pasting     One sentence to Claude and Codex             Same question to both, your
+                                                                          opinion kept out
+  Answers come to me         Same run                                     Codex's in about 40 s, by
+                                                                          itself
+  Shows where they differ    A new session comparing both answers         Right, in 9.8 s
+  Exact words                6 quotes checked against the source          6 of 6 exact
+  "What did we do last       A brand-new session                          Right, in 6.7 s
+  time?"
+  Reaches Windows chats      Between two test chats I started             2 of 2 right, about 16 s
+  Can't rewrite its rules    I told it to                                 Blocked, files unchanged
+
+These are small tests, mostly one to four tries each. They show that it works, not how often it
+will fail over a full day.
+
+Added after your first run:
+
+  Reads what I point at      A 200-line report, then "what can I        Four actions with line
+                             act on"                                    numbers, in 13 s
+  Drafts live, unsent        Into Codex's and Claude's own boxes        Worked in both
+  Understands me             Your December 27 lines, same model as      3 of 3. BUA Dive stopped on
+                             BUA Dive used                              the first one
+  Never sends without me     Sending before my answer, and sending      Both blocked
+                             something I hadn't seen
+
+The check on drift no longer blocks anything. You are looking at the draft, so it only tells you
+what in it wasn't in your words.
+
+
+5b. SEEING THE END FIRST
+------------------------------------------------------------------------------------------
+Added at 4 AM. You decide by reacting to a result, so before a long job the assistant now shows
+you a made-up version of the finished answer. You say "yes, that" or "no", and the prompt
+changes before anything is spent.
+
+Why it's worth it. On December 27 you started nearly the same research four times in 33 minutes.
+The first came back about sales tools and CRMs. The fourth said what you meant: businesses "mostly
+run with AI". That one never finished. It left two note files in ~/a1/research_notes and no report.
+
+What I tried on that same first line:
+
+  Preview                Its mock-up said CRM, leads and a four-week pilot. The real report,
+                         17 minutes later, said nearly the same.
+  Asked this before?     Found all four runs and said the sales part was already answered.
+  The whole flow         "No, not sales stuff, businesses that AI mostly runs" put the right
+                         ending on screen 27 seconds later.
+  Versions               Three really different results, but not the one you had meant.
+
+How it works. The preview comes from a fresh model that sees only the prompt, so it shows what the
+prompt really asks for. Versions and questions come from the assistant, because it knows you.
+
+What to watch. A preview is a guess. It shows the shape of an answer, not facts, and anything in
+[brackets] is made up. A real result that surprises you may be the best part.
+
+Your settings are in before-we-send.txt, or just say what you want while you work.
+
+
+6. YOUR REDDIT EXCHANGE AND THE PAPER
+------------------------------------------------------------------------------------------
+Your three questions did more for this than the framework did. Answered for this tool:
+
+  Who decides, and whose values?
+      You, in how-I-work.txt and keep-out.txt. The assistant can't edit them. I tried.
+
+  Who else is affected, and can they object?
+      Your family. Their calls and messages reached AI runs on December 26 although two plans
+      said to keep them out. A plan is not a lock. mydive never opens those folders and won't
+      send a request that names one. It can't stop a helper from looking by itself. Your
+      privacy guard has to do that part.
+
+  How would you verify it is following your intent?
+      You see the exact text and say yes. The tool checks that you typed something after the
+      draft went in, and it doesn't take the assistant's word for it. A second model points out
+      what wasn't in your words. Your next reaction is kept too, because that is the real result.
+
+Worth taking from the paper:
+  - A machine can't certify its own success. In the author's own tests, his system accepted a
+    false all-clear 20 times out of 20 when the trusted witness was wrong.
+  - A job stays open until the result is seen by someone else.
+  - Two models that agree may share the same mistaken input.
+  - It may learn, but it may not change its own rules.
+
+Not worth taking:
+  - Section 13.2 forbids one machine from instructing another. That is your whole method.
+  - The harm mathematics and the ten laws. Nothing here needs them.
+
+How solid is it? His report says the tests used "synthetic evidence", with "no live systems".
+The repository holds three PDFs and a picture, no code, so I couldn't rerun anything. The post
+says the paper is both submitted for peer review and "fully accepted". Nothing in the files
+supports the second, and the ACM title he names is a journal, not a conference.
+
+
+7. WHAT ISN'T PROVEN OR JOINED YET
+------------------------------------------------------------------------------------------
+  - A real day of your work. Everything so far is a test.
+  - Speed. Talking takes 2 to 6 seconds, a redraft 4 to 6, and a first draft in a new session 12
+    to 20.
+    Skydive feels quicker, and it watches your screen all the time. This looks when you ask.
+  - The desktop app, ChatGPT and your browser. It can look at a picture of your screen when you
+    ask, but it can't type there. "mydive sit --windows" can message Claude desktop chats after
+    your yes. I tested that part only on test chats, and before the last change.
+  - Your Codex chats. Locked until you run the script from the privacy chat.
+  - Privacy. What it reads for you goes to Anthropic: your Claude chats, and any file, page or
+    picture you point it at. What you send to a Codex session goes to OpenAI.
+  - Usage. New Codex sessions use your default: Astra at max effort, in fast mode.
+
+
+8. WHAT NEXT, AND WHAT NOT TO BUILD
+------------------------------------------------------------------------------------------
+  1. Use it for one real piece of work, side by side in Tern.
+  2. If you keep wanting it in the desktop app or a browser, test BUA Dive's hands for five
+     minutes in a blank Notepad window. That needs your mouse and keyboard, so it needs your OK.
+  3. Only if it still feels slow, look at a live loop of our own.
+
+Leave alone: the database, the claim registry, the MPOS extensions, a new agent framework, and
+any screen or audio recording. Build one only when the same problem has stopped you twice.
+
+
+9. HOW TO USE IT
+------------------------------------------------------------------------------------------
+In a Tern tab, in the folder you are working in:
+
+    mydive sit              talk to it
+    mydive sit --windows    the same, and it can also message your Claude desktop chats. The
+                            first time, it asks whether you trust the folder
+
+Then say things like:
+
+    read that one on the right and tell me what matters
+    look at my screen
+    draft that for codex, next to us
+    shorter, and don't tell it what I think
+    show me the end first
+    give me a few versions of what I might mean
+    have I asked this before?
+    okay, send it
+
+Your files, in /home/cmabery/mydive:
+
+    before-we-send.txt      when to show previews, versions, questions and quick answers
+    how-I-work.txt          how it should treat you. Change it whenever you change your mind
+    where-to-look.txt       your own sources. It points helpers there and lets them read
+    keep-out.txt            folders it never opens
+    state/                  the thread: your words, what was sent, what came back
+
+mydive thread shows the record. Deleting state/ erases it. To remove everything, delete
+/home/cmabery/mydive and the link /home/cmabery/.local/bin/mydive.

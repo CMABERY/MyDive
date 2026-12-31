@@ -1,0 +1,542 @@
+HOW MYDIVE CAME TO BE
+
+Written December 30, 2026. It keeps the reasons behind MyDive, built around your own corrections.
+The other files: 1 Using MyDive.txt, 3 Changing MyDive safely.txt, 4 Promises and proof.txt and
+5 Known problems.txt.
+
+HOW TO READ THIS
+----------------------------------------------------------------------------------------------------
+Words in double quotes are exact, typos included. Brackets hold the file and its lines, and the key
+to the files is at the end. The labels follow a rule in your first message: "Treat reconstructed
+intent as inference, not my exact words" [chat 21-22].
+
+  YOU SAID          your own words, from the saved chat
+  IT WAS READ AS    what a model took them to mean at the time
+  WHAT CHANGED      what the files show
+  STILL UNCERTAIN   what nobody checked with you, or the files don't settle
+  INFERRED          this file's own conclusion, which can be wrong
+  (shortened)       the saved chat kept only a short version of what Claude said there
+
+how-I-work.txt says "I", but don't take that as you speaking. Claude wrote the versions of 3:16 and
+3:22 AM [chat 1769-1770, 1877-1883]. Who wrote what came after, such as lines 24-27 and 58-63, isn't
+recorded.
+Your own record in state/ was not opened for this, nor any chat after 3:27 AM. So where it says that
+something isn't recorded, it means in the files in the key.
+
+  Skydive       OpenAI's computer-control mode in the ChatGPT Windows app [chat 349]
+  BUA Dive      an open-source program of that kind [chat 8-9, 499-500]
+  Dry Dive      your own sealed build of BUA Dive, a separate project [rules-v0 17; rules 20]
+  Tern          the terminal MyDive works in [start 5]
+  the seat      the place of the assistant you talk to, Claude Opus 5.6 [code 1398]
+  Astra         OpenAI's model, used in Codex [build 133-134; evidence 6]
+  the check     a second model that compares a request with your words
+  the gate      since v1, the guard on the assistant's own commands
+  v1            the version the two briefs asked for, tested live by 4:51 AM. Today's program, which
+                asks Yes or No, still calls itself v1
+
+1. THE STORY IN SHORT
+----------------------------------------------------------------------------------------------------
+On December 26 Skydive sat between you and your other AI sessions. You reacted, it wrote the
+request, put it in the right window and came back with what mattered [build 64-70]. On December 29
+and 30 you did that carrying by hand: 1,084,730 pasted characters, against 21,579 on the 26th
+[build 77-80]. "The work was different too, so this doesn't prove the cause, but the failures point
+the same way" [build 82-83].
+
+Claude's answer: "Build the part Skydive played between you and the other models, and rent the
+rest." [build 10] A first version ran before 3 AM [chat 1517]. By your account it worked well, but
+something didn't feel right, and you weren't sure what. You pointed at two things: it "instantly
+sent it" [chat 1525-1526], and working live on your screen was gone [chat 1560-1564]. In seven
+messages over about 13 minutes you turned it around [chat 1521-1809].
+
+From 3:16 a draft waited until you had typed something. A review found that a No counted too
+[readiness 24, 32]. Two briefs asked for a v1 in which only you press Enter [finish 13; closeout
+27]. That build passed its live runs by 4:51 AM, with a test program in your place [evidence 2-23].
+Later that morning a Yes or No was added beside your own Enter, and then it had to come at once
+after every draft (section 4). Today's program is a later one, and no live run of it is recorded.
+
+Where it stands: it is made for Claude and Codex panes in one Tern window [start 34]. These files
+show one real use, your first run, and no full day [readiness 23; evidence 46-48]. And 44 of your
+last 50 messages to Claude, counted that night, were typed in the desktop app [build 80; chat 1460],
+which it can't reach. The review's advice, if moving work into Tern "is the recurring obstacle, test
+one desktop destination next" [readiness 55].
+
+2. TIMELINE
+----------------------------------------------------------------------------------------------------
+  December 26      Skydive does the carrying [build 34-70].
+  December 27      You try BUA Dive. Claude later reads in its log why it felt finicky
+                   [build 100-103].
+  December 30
+    1:55 AM        The chat starts [chat 38].
+    by 2:01        You suggest a tool in Tern, B below [chat 142, 333].
+    by 2:03        You ask for speed, your settings, and proof, C below [chat 465, 489].
+    2:18           By now there is a first program [chat 708-709, 727; file time of keep-out.txt].
+    2:32           You bring in the Reddit exchange, D below [chat 1031, 1517].
+    2:55           First version reported [chat 1517].
+    3:02           Your first real run [chat 1536].
+    3:06 to 3:19   Your seven messages, E to J. Worked out from the chat's timers
+                   [chat 1555, 1787, 1976].
+    3:16           Live drafts reported [chat 1787].
+    3:27           Previews reported [chat 1976]. The chat ends. It is saved at 3:39 [file time].
+    3:47           The review: 7 checks passed, 14 flagged [readiness 59; file time].
+    3:51           The first brief for v1 [file time].
+    4:00           The second brief, which updates the first [closeout 3; file time].
+    4:51           Live evidence for v1, where only you send [evidence 1-23; file time].
+    7:06 to 7:08   Two buttons in Tern: show MyDive, or start fresh [buttons 1-9; file time].
+    9:21           Today's program: a Yes or No before it sends [code 666-732; file time].
+    11:10          The question comes at once, after every draft [rules 24-25; file time].
+
+3. YOUR CORRECTIONS, IN ORDER
+----------------------------------------------------------------------------------------------------
+"The most important product decisions came from your corrections" [readiness 9]. A to D came before
+you had tried it. E to J came after your first run. For intent, the second brief goes by "my latest
+explicit correction about that task" [closeout 20].
+
+A. WORK OUT WHAT IS NEEDED FIRST [chat 8-28]
+  YOU SAID          "Today's chats were a bit of a dumpster fire. They directly show why I need this
+                    tool in the first place." [chat 26-27] "Figure out what we actually need to
+                    build to extend and fully realize what this could become and what it could do
+                    for me. Don't just recreate the prior workflow or assume the earlier database
+                    proposal is the answer. Keep going until you've figured it out and do the work;
+                    don't stop early to ask me for information you can find yourself. Don't
+                    overengineer it." [chat 13-17] "explore multiple options and actually pinpoint
+                    what we need to build instead of just building it" [chat 23-24]
+  IT WAS READ AS    Claude: "work out, from your real sessions with Skydive and today's chats, what
+                    your own local assistant needs to be, compare a few options, settle on one, and
+                    do the work" [chat 30-32]
+  WHAT CHANGED      Claude first read up on Carly and tried BUA Dive [chat 434-436, 656-657]. Then
+                    it wrote a program [chat 708], tested it, and wrote down eight options
+                    [chat 1369; build 98-130]. It chose one: "It is the only one that passed on your
+                    real moments." [build 130] At least three of the others were never tested
+                    [build 108, 117-118, 127]. Section 6 has them all.
+  STILL UNCERTAIN   Whose words these are. Claude thinks Skydive worded the start and you the end,
+                    such as the line about today's chats [build 66-67].
+  INFERRED          You had told it not to stop early for what it could find itself [chat 16-17].
+                    Claude may have taken that as not asking at all. That may be why so many
+                    readings below were never checked with you.
+
+B. MAYBE A TOOL IN TERN [chat 142-148]
+  YOU SAID          "this could be something like a tool that we implement into something like terns
+                    CLI as we were already working on fully enabling and truly utilizing the A2A
+                    interaction that this terminal application enables off rip." [chat 145-148]
+  IT WAS READ AS    Claude: "so I can add the new tool with minimal changes" [chat 152] (shortened)
+  WHAT CHANGED      MyDive became a command in a Tern tab, next to the sessions it drafts for
+                    [start 4-7, 34]. The same message asked to lift the privacy hooks, and the
+                    computer refused [chat 156-157]. So your Codex chats stayed closed, and every
+                    count here is about Claude only [build 75].
+  STILL UNCERTAIN   What you wanted from A2A, probably agent to agent: sessions working with each
+                    other. In MyDive a request reaches another session only through you. Nobody
+                    asked if that is what you meant.
+
+C. AS QUICK AS SKYDIVE, SET UP LIKE IT, AND PROVEN [chat 465-471]
+  YOU SAID          "We could branch off from the work on my local Skydive iteration and build
+                    something similar powered by Astra or Opus 5.6. I want it to act and perform
+                    like Skydive in a timely manner, but be custom configured with all my settings
+                    so that everything I use Skydive for is set up and ready to go as a working
+                    preference. This is not a confirmed solution to what I need. Continue searching
+                    until you have solid, concrete proof that the solution has what we need."
+                    [chat 465-471]
+  IT WAS READ AS    Claude: "I'll try to prove or rule out a branch of your build using Opus 5.6 or
+                    Astra as the brain" [chat 473-474] (shortened)
+  WHAT CHANGED      BUA Dive's own loop was tried with Opus and with Astra in it [chat 631-659]. Of
+                    Opus there Claude said: "It just typed your raw words into the box, and it could
+                    only see one window." [chat 1458-1459] How Astra did there isn't in the chat.
+                    Six model settings were compared. "The brain isn't the issue" [chat 625], but
+                    "most models jumped straight to removal instead of a reversible plan"
+                    [chat 627-628] (both shortened). There is a rule for that now [rules 38]. For
+                    speed, MyDive starts without your plugins: first words in 2.4 to 6.8 seconds,
+                    against 9 to 17 with them [chat 813-814; code 1398]. Claude said it would "set
+                    the working preferences and the closed-folder list" itself [chat 723-724]
+                    (shortened).
+  STILL UNCERTAIN   What "all my settings" [chat 467-468] covers. Nobody asked. For "everything I
+                    use Skydive for" [chat 468] there are your own words, in H and in the quotes
+                    after J [build 23-29], and Claude's list of nine moments from December 26, with
+                    your side of each guessed [build 36-58]. Whether it is quick enough for you.
+                    Claude wrote: "Skydive feels quicker, and it watches your screen all the time.
+                    This looks when you ask." [build 247] And whether this is the proof you wanted:
+                    the tests "show that it works, not how often it will fail over a full day"
+                    [build 162-163].
+
+D. HOW WOULD YOU VERIFY IT? [chat 869-891]
+  YOU SAID          To Claude: use the exchange "to inform our discussion of the system we're
+                    building, including how it can make full use of what I know and how I use AI"
+                    [chat 870-871], "rather than assuming the framework is a proven solution or
+                    adopting it wholesale" [chat 875-876]. To the paper's author, on Reddit: "How
+                    would you verify that the model is actually following your intent in practice?
+                    If it isn't, what is the point?" [chat 889-891]
+  IT WAS READ AS    Claude: "My tests so far cover speed, reach and exact quotes but not whether
+                    the model follows the intent behind your question" [chat 977-978] (shortened)
+  WHAT CHANGED      The check was added [chat 1489-1492]. And a fault came out: the assistant wrote
+                    down your words itself, and "drops half of them in the test" [chat 1166]
+                    (shortened). In every saved version they come from your keyboard, before it sees
+                    them [code-v0 401-405; code 85-88]. where-to-look.txt lists your own sources, so
+                    that a helper can read them itself [rules 65-66]. Claude also answered your
+                    questions for this tool [build 211-223]. On the last: "You see the exact text
+                    and say yes." [build 221]
+  STILL UNCERTAIN   Whether that short list is "full use of what I know" [chat 871]. And whether
+                    anything checks your intent "in day-to-day interactions" [chat 889]: the check
+                    now runs only when you ask [settings 7].
+
+E. IT SENT TOO SOON [chat 1521-1528]
+  YOU SAID          "Okay, so this does work, and from what I can tell from my first run, it works
+                    well. But the issue is that before it sends it off to Codex, I want to be able
+                    to clearly articulate what I'm saying, and I'm not sure. I'm not sure. Something
+                    just doesn't feel right about it yet. Maybe it needs to come back to me after it
+                    interacts with Codex and confirm my intent before it sends it off, because it
+                    instantly sent it." [chat 1521-1526] "Please clearly state my options for how we
+                    move forward" [chat 1527]
+  IT WAS READ AS    Claude: "what your options are now that it runs, so nothing goes to Codex until
+                    you've said clearly what you mean and agreed to it" [chat 1530-1531]
+                    The review: "The first real request went out too soon." [readiness 13] It wanted
+                    kept: "You can think out loud without committing to a job." [readiness 13]
+  WHAT CHANGED      From 3:16 drafts waited: "Nothing goes out until I have seen it and said so."
+                    [rules-v0 21] The check no longer blocks anything. It only names what wasn't in
+                    your words, because you see the draft yourself [build 175-176].
+  STILL UNCERTAIN   You said twice that you weren't sure [chat 1523]. Did you want to be asked each
+                    time, or did you want room to think first? That wasn't settled that night.
+                    Claude gave three options: a day of real work, BUA Dive's hands later, or a live
+                    version of our own [chat 1772-1780]. You picked none of them in the chat. Your
+                    next message asked to extend it instead [chat 1789-1791]. Whether it feels right
+                    to you now isn't recorded.
+  INFERRED          The check had worked in that run, and it still felt wrong. It held two requests
+                    and two went out [readiness 23], the first one 24 seconds after a hold
+                    [chat 1556-1557]. Two models had settled it. The one left out was you.
+
+F. SKYDIVE WORKS LIVE ON YOUR SCREEN, AND THIS DIDN'T [chat 1560-1564]
+  YOU SAID          "I can't actually explain to it that I want it to draft that prompt for one
+                    session somewhere. That's the special thing about Skydive, is that it's actually
+                    using my computer in real time, and I'm interacting with it as it's using it, so
+                    it just makes it super easy. We just eliminated that. That's the issue."
+                    [chat 1560-1564]
+  IT WAS READ AS    Claude: "I should have made the live screen part of the plan from the start"
+                    [chat 1566-1567] (shortened)
+                    The review: "You wanted to watch a draft take shape in a specific session."
+                    [readiness 14] It wanted kept: "You can see the actual destination and interrupt
+                    or edit the text." [readiness 14]
+  WHAT CHANGED      mydive draft types the request into the other session's own box, beside you,
+                    unsent [code-v0 518-533]. Since v1 it writes only into an empty box or over its
+                    own draft, leaves your edits alone, and looks at what arrived [code 415-459].
+  STILL UNCERTAIN   You described something "using my computer in real time" [chat 1562]. MyDive
+                    does this only for Claude and Codex panes in one Tern window [start 34]. The
+                    rest is still open.
+
+G. A BETTER BUA DIVE, OR A MIDDLE GROUND? [chat 1575-1577, 1621-1625]
+  YOU SAID          "I don't know if we need to use the BUADive tool as grounds to carry this
+                    towards something bigger or what exactly we need to do. But I need you to figure
+                    it out for me." [chat 1575-1577] "could we potentially extend BUADive and make
+                    it better? It felt a little bit finicky" [chat 1621-1622] "Skydive just feels
+                    cleaner, smoother, easier to use, more fluid, all of the above. Is there a way
+                    we can find some sort of middle ground, some sort of grey area?"
+                    [chat 1623-1625]
+  IT WAS READ AS    Claude: "Since BUA Dive felt finicky, it shouldn't be your everyday tool"
+                    [chat 1627] (shortened)
+  WHAT CHANGED      BUA Dive was already out as the thing you talk to (C). Now Claude read its log
+                    for the reason [chat 1761-1766]. Its hands, meaning typing in other windows,
+                    were put off [chat 1775-1777; build 107-108]. Claude called its own tool the
+                    middle ground: "a quick assistant in Tern that reads what you point at and types
+                    drafts live into other sessions" [chat 1747-1749].
+  STILL UNCERTAIN   You asked about a better BUA Dive and got a different tool. You had left the
+                    choice to Claude, and what you thought of the answer isn't in the chat. Also,
+                    you had tried it "yesterday" [chat 1623], but the log Claude judged it by was
+                    from December 27 [chat 1763]. The chat doesn't say if that was the same try.
+
+H. READING FOR YOU, THE WAY SKYDIVE DID [chat 1655-1658]
+  YOU SAID          "I was pointing Skydive at content and material, and I was telling it to read it
+                    for me, parse it, bring me back a synthesis that I can act on and I can utilize
+                    in order to carry the work forward, and that's what's special about this tool
+                    for me." [chat 1655-1658]
+  IT WAS READ AS    Claude: "My tool can read your chats but not a file, page, pane or screen you
+                    point it at, so I'm adding that" [chat 1660-1661] (shortened)
+                    The review: "You described reading and synthesis as central." [readiness 15] It
+                    wanted kept: "You get the next decision and the exact passage that matters."
+                    [readiness 15]
+  WHAT CHANGED      mydive see opens a file, a pane or a picture of your screen [code-v0 321-356].
+                    The review found that "A longer synthetic file lost the ending without a
+                    warning" [readiness 22]. So v1 reads in pages and says what isn't shown
+                    [code 1023-1042]. In the live run it found a late correction [evidence 14].
+  STILL UNCERTAIN   Whether "this tool" [chat 1658] meant Skydive or MyDive. Nobody asked.
+  INFERRED          You called two things special that night: the live screen in F and the reading
+                    here [chat 1561-1562, 1658]. how-I-work.txt puts reading first [rules 9], but
+                    that wasn't you. Keep both.
+
+I. BUA DIVE DIDN'T UNDERSTAND ITS JOB [chat 1672-1678]
+  YOU SAID          "The reason why BUA felt finicky is because, basically, it just didn't
+                    understand as well. It didn't understand its job as well as skydive does."
+                    [chat 1672-1673] About "the custom instructions that OpenAI has set"
+                    [chat 1676-1677]: "So I think they've actually hidden it from us and we can't
+                    see it." [chat 1677-1678]
+  IT WAS READ AS    Claude agreed on the second part: "You're right that OpenAI's instructions for
+                    Skydive are hidden from us" [chat 1768]. On the first it said "the model wasn't
+                    the problem" [chat 1764], and "You described the job yourself tonight, so I
+                    wrote that in instead." [chat 1769-1770]
+  WHAT CHANGED      The job is in how-I-work.txt, which Claude calls "in your terms" [build 112]. By
+                    its log, BUA Dive had turned pieces of a sentence into new jobs [build 101-103],
+                    so the file says: "It is not a new request. Put the pieces together." [rules 5]
+                    Three of your December 27 lines were replayed in MyDive with the same model, and
+                    it understood all three [build 104-105]. Three lines is a small test.
+  STILL UNCERTAIN   What OpenAI's instructions say, and whether they are why Skydive feels better.
+                    Nobody here has read them [build 110-111; chat 1768-1769].
+
+J. SEEING THE RESULT BEFORE THE RUN [chat 1789-1809]
+  YOU SAID          "I want to explore the potential for us to potentially even extend this beyond
+                    what we already have here into something that could potentially map out the
+                    different scenarios for what this looks like finished. So it takes the prompt
+                    that we have and it conceptually simulates what it thinks that the answer will
+                    be in order to present that to me and ensure that it aligns with my intent.
+                    Because that's the way that I work and that's the way that I think is seeing the
+                    result and ensuring that that's actually the result that I wanted to begin
+                    with." [chat 1789-1796] "I can decide for myself whether it's worth
+                    proceeding with or not" [chat 1801-1802] "multiple optional settings for this"
+                    [chat 1804-1805], such as "comparing my current intent and what it thinks I'm
+                    saying to other alike things, or maybe even potentially asking me questions and
+                    getting information from me in order to improve the prompts, to eventually
+                    improve the results" [chat 1806-1809]
+  IT WAS READ AS    Claude: "you think by reacting to a result, so you want to see the end before
+                    you pay for it" [chat 1813-1814]
+                    The review: "You explained that seeing an ending helps you discover what you
+                    meant." [readiness 16] It wanted kept: "Approving an interpretation and
+                    authorizing a run are separate decisions." [readiness 16]
+  WHAT CHANGED      Previews, a look at your past requests, questions, versions and quick answers,
+                    each with its own setting [settings-v0 4-8]. The case for it: on December 27 you
+                    had started nearly the same research four times in 33 minutes. A preview showed
+                    in 7 seconds nearly what the first run had taken 17 minutes to say
+                    [chat 1954-1956]. Both previews checked that night were close [chat 1964-1965].
+                    In the two live runs that compared them, the shape was right and the reasons
+                    were made up [evidence 204, 218-220, 312]. The versions did worst: "none of the
+                    three was the one you'd meant" [chat 1966-1967]. And it was slower than it
+                    sounds. That night a turn with draft and preview took 27 to 43 seconds
+                    [chat 1968-1969]. In v1's live runs a first draft took 7 to 10 seconds, once 17,
+                    and the preview 9 to 10 more [evidence 28-30].
+  STILL UNCERTAIN   Whether one preview is enough. You wanted to explore "the different scenarios"
+                    [chat 1791], and the part that gives several was the weak one. "other alike
+                    things" [chat 1807] was read as your own past requests, and Claude asked you to
+                    say if not [chat 1949-1950]. No answer is recorded. You named ChatGPT on the web
+                    for a quick answer [chat 1800], and got one from Opus or Astra in its place
+                    [chat 1933-1935]. And the review's "discover what you meant" [readiness 16] goes
+                    further than you did: you spoke of checking that a result is the one you "wanted
+                    to begin with" [chat 1796].
+  INFERRED          Claude let previews and the look at past requests run by themselves before long
+                    jobs [chat 1947]. Today both wait until you ask [settings 5-6]. That is closer
+                    to the "optional" you had asked for [chat 1804].
+
+MORE OF YOUR OWN WORDS
+Claude quoted these from the Codex conversation you had pasted, as what you used Skydive for
+[build 23-32]: "being able to actively see and review what the models themselves are seeing"
+[build 25], "quickly parse the responses ... synthesize for my judgement, and jump to the content"
+[build 26, the dots are in the file], "quick responses and fast, yet savvy (for the speed) replies"
+[build 27], "I had it construct prompts for models downstream" [build 28], and "never affect that
+actual trajectory of the originating session" [build 29]. Whether the last was a wish, or something
+Skydive already did, the files don't say. From your saved note on instructions: "I cannot catch and
+correct everything every single time." [build 31-32]
+Claude twice took "skydive" to mean OpenAI's, until you corrected it [build 86]. The rule it then
+wrote said Dry Dive [rules-v0 17]. The review had that changed [readiness 37], and now "My skydive"
+usually means MyDive [rules 20].
+
+AFTER YOUR LAST RECORDED WORDS
+What follows rests on the review and the two briefs. The briefs are in your voice, but nothing says
+who wrote them (section 7). They asked for this:
+  - only you press Enter [finish 13; closeout 27]
+  - be sure of the window and the pane before typing [finish 15; closeout 29]
+  - tie each answer to its own request, and bring it once [finish 17; closeout 31]
+  - say when something was cut, and open your other chats only when asked [finish 19; closeout 33]
+  - when sessions disagree, facts go to the source and trade-offs go to you [closeout 15-23]
+The first four answer faults the review had found [readiness 22-26, 32-35]. The last is new in the
+second brief. INFERRED: it is close to what you had asked the paper's author, who decides and whose
+values count [chat 878-884].
+
+4. HOW THE RULE ABOUT SENDING CHANGED
+----------------------------------------------------------------------------------------------------
+  STAGE         WHAT SENDS                        WHAT STANDS IN THE WAY
+  1  by 2:55    MyDive, at once                   the check, by a second model
+  2  3:16       MyDive after you reply, or you    the program, which didn't read your reply
+  3  by 4:51    your own Enter                    the program has no key that sends
+  4  9:21       your Yes, or your own Enter       the program, and Claude Code's question
+  5  11:10      the same, asked at once           the same, and a stricter instruction to ask
+
+STAGE 1. SENT AT ONCE. A second model compared the request with your words, and out it went
+  [chat 1489-1490].
+  What was wrong: you never saw it first, and couldn't say to only draft it somewhere [build 16-18].
+  What ended it: your corrections E and F.
+
+STAGE 2. SENT AFTER YOU HAD SAID SOMETHING. The draft waited in the box. The command go pressed
+  Enter if you had typed anything after the draft went in [code-v0 614-632]. "The tool blocks
+  sending until you've replied." [chat 1756]
+  What was wrong: the program checked that you had answered, not what you answered. In the review's
+  test a No unlocked go, though it sent nothing by itself: "The refusal itself does not trigger a
+  send." [readiness 24] The instructions did ask for a real yes [rules-v0 24]. So the rule was right
+  on paper and open in the code.
+  What ended it: the review asked for it: "Make Enter in the destination the only submission path
+  for v1." [readiness 32] Then both briefs ordered it, in your voice [finish 13; closeout 27].
+  Whether that was your own choice isn't recorded.
+
+STAGE 3. ONLY YOUR ENTER. The program could type and erase, nothing more [code-manual 335-343].
+  "You press Enter in that pane. Nothing else can." [start-manual 16]
+  What was wrong: no complaint is recorded. But its gate had the same holes as today's (K34), so
+  "Nothing else can" [start-manual 16] said too much. If you told it to send, it could only name the
+  pane where you should press Enter [rules-manual 24]. The second brief had asked to keep this "a
+  reversible release choice" [closeout 27].
+  What ended it: THE REASON IS MISSING.
+
+STAGE 4. A YES OR NO, THEN MYDIVE PRESSES ENTER. MyDive compares its draft with what is in the pane,
+  and Claude Code asks you about it. Your Yes covers that text, in that pane, once [code 666-732,
+  1456-1461]. No leaves it in the box, and your own Enter still works [start-ask1 16-17]. The
+  assistant was already told to ask "Once a draft is in the box", but for a long job after the
+  preview [rules-ask1 24].
+  INFERRED: the design had been on paper since 3:47, as the review's other choice: "an explicit,
+  single-use approval tied to the originating conversation, recipient and unchanged draft"
+  [readiness 32]. The program checks the conversation, the pane, the text and the single use
+  [code 712-720]. It never sees the Yes itself. It only knows that the question was raised.
+  What ended it: THE REASON IS MISSING.
+
+STAGE 5. ASKED AT ONCE, AFTER EVERY DRAFT. "You ask, I decide, every single time." [rules 24] Now
+  the question may not wait "for a preview, a check or a question" [rules 25]. The one exception is
+  a draft you said to leave unsent [rules 25]. The instructions still clash: if you ask to see the
+  end first, the preview has to come before the question [rules 42].
+  Only start, rules and settings changed. The program is still the one from 9:21 [file time]. So
+  being asked every time is an instruction to a model, which a model can forget. That its send
+  command can't press Enter before a question was raised is code. But the gate around it has holes
+  (K34 in 5 Known problems.txt), and the answer comes through Claude Code, where tauto may give it
+  for you (K1).
+  In the same step previews and the check went from long jobs to only when you ask
+  [settings-ask1 4, 6; settings 5, 7]. INFERRED: a question that comes at once can't wait for them.
+
+INFERRED, for all five: each stage tries to keep anything you haven't agreed to from going out.
+What moved is who vouches for it: a second model, then the fact that you had answered, then your own
+finger, then your Yes. Only the first of those changes rests on recorded words of yours, E and F.
+Your "Maybe it needs to come back to me" [chat 1524-1525] comes closest to the last stage, but it
+was a thought, not an order.
+
+5. IDEAS THAT LASTED, AND WHY
+----------------------------------------------------------------------------------------------------
+DRAFT IN THE OTHER SESSION'S OWN BOX. It answers F. In every version since 3:16 [code-v0 518-533;
+  code 552].
+YOUR WORDS COME FROM YOUR KEYBOARD. MyDive records them before the assistant sees them [code 85-88],
+  because the assistant had dropped half of them when it wrote them down itself [chat 1165-1168].
+THE PREVIEW COMES FROM SOMEONE WHO SAW ONLY THE DRAFT, "so it shows what the prompt really asks for"
+  [build 198-199]. If it looks wrong, the draft is wrong, not you [rules 46]. Versions and questions
+  come from the assistant, because it knows you [rules 47-48]: made from the polished prompt alone,
+  they had missed what you meant [chat 1856-1859, 1875-1877]. In the reported test the versions
+  still missed it [build 196; chat 1966-1967].
+UNDERSTANDING YOU IS NOT PERMISSION. "Understanding me and being allowed to act are two things."
+  [rules 27] The review drew that from your correction J [readiness 16].
+STOPPING IS A GOOD OUTCOME. Seeing early that a run is the wrong one is "a success even if no job
+  ever starts" [readiness 18]. The live run of it ended with nothing sent [evidence 129-147].
+AGREEMENT IS NOT PROOF. "Two that agree may have read the same wrong thing." [rules 55] So a dispute
+  about a fact goes to the original [rules 60]. In a live run the assistant said it of itself and
+  Codex: "we both read the same line, so it isn't independent proof" [evidence 298].
+DONE IS A CLAIM. "A helper saying it is done is a claim." [rules 55] This came from the paper. In
+  its author's own tests a false all-clear passed 20 times out of 20 "when the trusted witness was
+  wrong" [build 226-227].
+AN EXAMPLE IS ONLY AN EXAMPLE. Skydive seems to have turned one of yours into a direction, and you
+  had to undo it [build 61-62]. Now it is a rule [rules 36], tried in a live run [evidence 121-127].
+YOUR NEWEST WORDS WIN. A choice counts for one job [rules 18, 61-63]. The file says you write the
+  lasting rules yourself [rules 63], but who wrote that line isn't recorded.
+LOCKS, NOT PLANS. Private calls and messages had reached AI runs although two plans said to keep
+  them out. "A plan is not a lock." [build 215-216] So the program refuses closed folders
+  [closed 1; code 1081-1083]. A live run got around that, so the gate now checks every command and
+  file the assistant opens [evidence 42; code 1448-1471]. The gate has holes of its own (K34), and
+  it doesn't bind the helpers [start 36].
+
+6. TRIED AND DROPPED, OR PUT OFF
+----------------------------------------------------------------------------------------------------
+A BRANCH OF YOUR OWN BUILD, WITH ASTRA OR OPUS. Your idea in C. Dropped: with Opus, BUA Dive's loop
+  wasn't enough, and for Astra no result is recorded (C). Dry Dive promises that "nothing leaves and
+  nothing is stored" [build 115].
+BUA DIVE AS THE THING YOU TALK TO. Dropped. It acts on every three spoken words, so pieces of a
+  sentence became jobs [build 101-103]. Tested: its December 27 log, runs with Opus and Astra in it
+  [chat 631-659], and three of your lines replayed in MyDive [chat 1765-1766].
+BUA DIVE'S HANDS. Put off, for windows Tern can't reach. It could type a draft into the desktop app
+  or a browser, but that was never tried [build 107-108]. The test "needs your mouse and keyboard,
+  so it needs your OK" [build 261].
+OPENAI'S OWN SKYDIVE INSTRUCTIONS. Dropped: not readable, and not needed, since you had described
+  the job [build 110-112; chat 1769-1770].
+A HISTORY DATABASE. Dropped, not tested here. You had said not to assume it (A). The failures were
+  about carrying, context and unchecked requests, not memory. MyDive's own record answers what you
+  did last time [build 93-95].
+ONLY A NOTE TELLING AGENTS ABOUT TERN. Dropped as the whole answer. It worked, 26 of 26 in your own
+  tests, but Tern can't reach the desktop app [build 120-122]. INFERRED: the same now goes for
+  MyDive, since its Windows version is off.
+CARLY, TERN'S OWN ASSISTANT. "The closest thing already installed" [build 125], but "Not tested."
+  [build 127] No reason for passing her over is written. INFERRED: the reason was that she has no
+  approval step and runs on another tool's sign-ins [build 125-126].
+SPEECH. Put off until after real use [chat 1509], then by the briefs [finish 37; closeout 50]. A
+  local test got the words right but cut a line off at the first pause [chat 722-723].
+THE WINDOWS VERSION. Built, tried between two test chats [build 159], then switched off. It could
+  message your desktop chats once you had typed something after the draft [code-v0 642-654], but it
+  never looked at who a message was for [readiness 32]. Today's program says such messages "would
+  go out without asking you first" [code 1382].
+ASTRA IN THE SEAT. At first only not the default, because what it read in your Claude chats would go
+  to OpenAI [build 132-134; code-v0 8]. Then switched off in v1 for another reason: "I can't stop
+  Codex in this seat from pressing Enter by itself." [code-manual 1307; code 1383] Its speed and
+  wording were fine [chat 605-607; build 148], so it still helps.
+THE CHECK THAT COULD BLOCK A REQUEST. It no longer blocks. It caught 24 of 24 drifted requests and
+  held back 5 of 24 good ones [build 149-150], and another model held back 7 [chat 1209-1210].
+  INFERRED: that is 12 of each, tried twice [chat 1184-1192, 1203-1210]. Once you saw the draft
+  yourself it became a remark [build 175-176]. The remark comes from a different check, so those
+  counts don't say how good it is [readiness 37]. Now it runs only when you ask [settings 7].
+YOUR RECENT CHATS WITH EVERY MESSAGE. Off since v1. They were there "so the assistant stays current
+  without being told" [chat 745-746] (shortened). The review saw that parts of ten chats could go
+  along when you started [readiness 26]. Now it sees this tab and your open jobs [rules 19].
+  Starting it with mydive sit --history still turns them on [code 1368-1369, 1499].
+A LIVE LOOP OF OUR OWN, watching your screen all the time. Put off. "Only if it still feels slow"
+  [build 262].
+THE PAPER'S TEN LAWS AND HARM MATHEMATICS. Dropped: "Nothing here needs them." [build 234] Its rule
+  against one machine instructing another was dropped too: "That is your whole method." [build 233]
+  Four of its ideas were called worth taking [build 225-230]. Claude found the author's tests to be
+  simulations, and nothing that backs up "fully accepted" [chat 1496-1497].
+YOUR CODEX CHATS. Still closed, and left with you: "Locked until you run the script from the privacy
+  chat." [build 251] Claude had said to wait for a new script, because the one at hand opened too
+  much [chat 1503-1505]. Whether the new one came isn't recorded.
+LEFT ALONE WITHOUT A TRIAL. "the claim registry, the MPOS extensions, a new agent framework, and any
+  screen or audio recording" [build 264-265]. The yardstick: "Build one only when the same problem
+  has stopped you twice." [build 265] The first brief also said "Freeze the feature list." and put
+  off "continuous capture, browser control, broader desktop automation" [finish 37]. The buttons and
+  the Yes or No came after that.
+
+7. WHAT THESE FILES DON'T SAY
+----------------------------------------------------------------------------------------------------
+These are gaps. If you remember the answer to one, write it down here. The STILL UNCERTAIN lines in
+section 3 are gaps too: above all the A2A idea (B), your settings (C), what felt wrong (E), and the
+different scenarios and alike things (J).
+
+ABOUT WHAT YOU WANTED
+  - Anything you said after 3:27 AM. The briefs read as if you wrote them. Nothing says whether you
+    typed them or a model drafted them.
+  - Why a Yes or No was added at 9:21, why it had to come at once from 11:10, and why previews and
+    the check went to only when you ask in the same step.
+  - What you really said to Skydive on December 26. "The third column is my inference, not your
+    words." [build 36] The spoken lines in the tests are reconstructions too [build 139-140].
+  - Whether how-I-work.txt says it as you would.
+  - Who asked for the two buttons, and why.
+
+ABOUT WHAT HAPPENED
+  - Who wrote the review. The first brief says "Codex reported 7 passes and 14 flagged cases"
+    [finish 9]. That points to Codex without proving it.
+  - Whether v1 was ever signed off. Both briefs set the sentence for it [finish 43; closeout 56].
+  - What changed between the build that passed the live runs (afeb0cbf, 4:51) and the manual-only
+    copy saved at 9:21 (cd53a50e), and why. The first of the two isn't in rollback/ [evidence 2].
+    The test suite was saved again in between, at 7:31 [file time of review/check_v1.py].
+  - The program at stage 1. No copy is in rollback/ either, so what is said about it comes from the
+    chat. A copy went to /tmp before the change [chat 1647-1648], and it is gone.
+  - Whether the Yes or No has been tried live. The tests for it here are simulated [send-checks 1].
+    tauto's log has an approved mydive send of December 30, 8:47 PM. Whether a draft went out then,
+    and who said Yes, isn't known (K1, and T2 in 4 Promises and proof.txt).
+  - Whether it holds up on real work. The tests were "mostly one to four tries each" [build 162].
+  - What most commands printed. The saved chat cuts long output, hides 44 lines of the paper
+    author's part of the Reddit message [chat 911], and shortens much of what Claude said.
+
+KEY TO THE SOURCES, all in ~/mydive
+----------------------------------------------------------------------------------------------------
+  chat         2026-12-30-033902-im-building-my-own-local-skydive-like-assistant.txt
+  build        What to build.txt                     start         START HERE.txt
+  rules        how-I-work.txt                        settings      before-we-send.txt
+  closed       keep-out.txt                          buttons       button/window.luau
+  evidence     review/v1-evidence.txt                send-checks   review/send-checks.txt
+  readiness    review/v1-readiness.md, called the review
+  finish       review/finish-v1.txt, the first brief for v1
+  closeout     review/closeout-v1.txt, the second brief
+  code         mydive, today's program (sha256 starts with e14358c2)
+  code-v0, rules-v0, settings-v0            mydive and the same names in rollback/before-v1/. Saved
+                                            by 3:26 AM, so already the second version
+  code-manual, start-manual, rules-manual   mydive.txt and the same names in rollback/before-send/
+  start-ask1, rules-ask1, settings-ask1     the same names in rollback/before-ask-every-time/
+Numbers are line numbers. [file time] is when a file was last saved, not when a thing was decided.

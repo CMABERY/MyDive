@@ -1,0 +1,241 @@
+MYDIVE: KNOWN PROBLEMS
+Written December 30, 2026 for build e14358c2. Nothing here has been fixed.
+The other files: 1 Using MyDive.txt, 2 How MyDive came to be.txt, 3 Changing MyDive safely.txt and
+4 Promises and proof.txt. They point here by number. When one is fixed, say so here and keep its
+number.
+
+HOW TO READ THIS
+  Tested         tried on e14358c2 on December 30, with pretend panes or made-up files
+  Documentation  Claude Code's own, code.claude.com/docs/en, read that day
+  Do             what helps until it is fixed
+  The gate is MyDive's guard on its own assistant. It checks every command the assistant runs.
+  Numbers after a function's name, or (line 720), are lines in ~/mydive/mydive unless another file
+  is named. T numbers are tests for you, in section 4 of 4 Promises and proof.txt.
+
+THE ONES THAT MATTER MOST
+  K34  tricks with quotes and line ends get commands past the gate, also one that presses Enter
+  K1   tauto may say Yes for you
+  K45  a helper does what a draft says without asking you again
+  K2   no record shows today's Yes or No working for real
+  K36  the bug you are most likely to meet: a draft that gets stuck after a refused rewrite
+
+COULD SEND OR DO SOMETHING YOU DIDN'T MEAN
+  K34 Tricks with quotes and line ends pass the gate.       allowed (1429-1445). Tested.
+      Two kinds are known. Single quotes inside double quotes, as in mydive see "'$(ls)'", hide a
+      command from it, even a whole second one. And a # before the marker that starts a draft, or an
+      odd blank or line end beside it, makes the shell run the lines below as commands. That can
+      press Enter in a pane or read a closed file. After your No it can run mydive send with no new
+      question, because the old one still counts (K18). The manual-only build (K20) has the same
+      holes. Then only Claude Code's own rules are left, and nobody tried whether they stop it.
+      Do: choose No on any question that isn't MyDive's own, with the draft in it. T10 tries the
+      holes harmlessly.
+  K1  Something else may say Yes for you.                   Not tested. T2 settles it.
+      While tauto is on, it answers Claude Code's approval prompts (tauto.txt, lines 61-72). MyDive
+      loads the settings of the folder it starts in (line 1398), and any this PC manages. That keeps
+      tauto out, except in your home folder, where those settings are your own. From the
+      documentation, /settings and /hooks.
+      tauto's log has an approved mydive send of December 30, 20:47:06, from your home folder. Only
+      the command, time and folder were looked at, so whether a draft went out isn't known. T2 says
+      how to look it up. Do: keep tauto off while you use MyDive, and never start it in your home
+      folder, because tauto can be turned on later.
+  K45 A draft you send is permission for all it asks.       Line 520. Documentation, saved screens.
+      Claude helpers start with your own settings. Unless those say otherwise, that means auto mode,
+      which acts without asking you and only blocks what it judges risky (/permission-modes). Three
+      saved screens from this PC show "auto mode on", a fourth shows Claude asking. While tauto is
+      on, Codex doesn't ask either. Do: read a draft with that in mind. "Only read, change nothing"
+      in the draft is a request. To make a Claude helper ask first, press Shift+Tab once in its pane
+      before your Yes, so that "auto mode on" goes away, and keep tauto off.
+  K2  No record shows today's Yes or No working for real.   review/v1-evidence.txt (line 2)
+      The live runs used afeb0cbf, which couldn't press Enter. No copy of it was found, so what else
+      has changed since isn't known. Hashes compared. Do: T1, T3 and T5 before you rely on it.
+  K4  If the gate breaks, commands go on without it.        cmd_sit (1379-1401). Not tested.
+      If it can't start, crashes or needs over 15 seconds (line 1396), Claude Code carries on
+      without it. mydive commands and web pages still run then. So do harmless ones like grep, which
+      can read closed folders (review/v1-evidence.txt, line 42). For the rest, send included, Claude
+      Code asks you itself, without the draft. A Yes there sends only a text MyDive asked about
+      before (lines 713-719). Claude Code could block instead, with "onFailure": "block" on that
+      hook, from version 2.1.295 on (documentation, /hooks).
+      Do: choose No when the draft isn't shown, and don't change MyDive's own mode with Shift+Tab.
+  K5  A small pane hides what goes out.                     in_box (666-690). Tested.
+      The question says "Its pane shows only the end, so I could check only that part." (line 705)
+      and shows MyDive's own version. What you changed in the hidden part goes out unseen.
+      Do: choose No, make the pane bigger, and say: ask me again.
+  K38 The question can't show everything.                   question (693-707). Partly tested.
+      Past 450 characters it says so. But Claude Code shows about ten lines (line 700), so a draft
+      with many short lines can be cut without a word. A paste shows only as [Pasted text]. And some
+      invisible characters stay in (line 363), which can carry hidden words to a model.
+      Do: if you don't see the last line, read the draft in its pane. Don't paste into a draft.
+  K6  Spacing can change after the question.                in_box (666-690). Tested.
+      In a draft you edited, any change in spaces or line breaks goes out unasked, even now here to
+      nowhere. In an untouched one most are refused, but not spaces at the end, nor a line break in
+      a line longer than the pane is wide. Do: leave the box alone while a question is up.
+  K31 Between two looks MyDive is blind.                    Lines 721 and 443-449. Tested.
+      Words typed after its last look go out with your Yes. If a question pops up there just then,
+      the Enter answers it, and MyDive can still say Sent. The draft then stays in the box, and
+      MyDive no longer finds it. While it types a draft, it doesn't look between the pieces: if the
+      program ends in a pane you opened, the rest lands in the shell, where a new line counts as
+      Enter. Do: keep your hands off that pane while MyDive works in it, and look at it after a Yes.
+  K18 Your No isn't recorded.                               cmd_send (710-732). Tested.
+      The record says only that MyDive asked, and that question stays good for the same text. What
+      stops the send is that Claude Code doesn't run it. Each new try asks again. thread shows
+      neither question nor key press (lines 1410-1417). Do: if your No is final, say "leave it".
+  K26 Yes is already selected when a question comes up.     Not tested for MyDive's own question.
+      That is so in a real Claude Code question saved on this PC (review/screens.json). MyDive's
+      comes up as soon as a draft is ready (how-I-work.txt, line 24), so an Enter meant for MyDive's
+      own box could approve it. The saved one also offers "switch to auto mode". Claude Code leaves
+      that out when a hook asks, as MyDive's does (/permission-modes), so a question that offers it
+      isn't MyDive's own. Do: look before you press Enter while a draft is on its way, and take only
+      the plain Yes or the plain No.
+  K30 Only MyDive's own assistant is held.                  Lines 82, 150 and 350. Partly tested.
+      Any other program that runs commands can press Enter in a pane through Tern, or raise MyDive's
+      question itself and then send. It can also read, change and cancel your drafts, because
+      without a Claude session number it counts as you.
+      Do: tell other sessions to leave mydive and tern send alone.
+  K39 Two programs in one pane can be mixed up.             who (209-228). Tested, made-up list.
+      In a pane you opened, MyDive takes the first Claude or Codex it finds there, also a suspended
+      one. The question can then name the wrong company. And if a suspended one left its box on the
+      screen, a draft can be typed into your shell, where each new line runs as a command.
+      Do: one program per pane, and no Ctrl+Z.
+
+COULD SHOW SOMETHING YOU DIDN'T MEAN
+  K3  Another open conversation can read your drafts.       cmd_thread (1404-1420). Tested.
+      START HERE.txt (line 24) says it can't. preview refuses, and so does answer, unless the reply
+      fits no job (K7, line 877). But thread shows all drafts and answers, and see opens any pane
+      and the record. Do: treat them all as one memory.
+  K33 More goes to Anthropic than you were told.            Lines 906, 923 and 1361. Partly tested.
+      START HERE.txt (line 29) leaves out the answers it brings back, Codex's too; the titles of the
+      panes in its tab, with every message; and what you type by hand into a helper it opened, a
+      Codex one included, when MyDive looks back at it. Your two instruction files go along at each
+      start. Do: for something private, use a session in another Tern window.
+  K46 keep-out.txt doesn't cover panes.                     Lines 1068-1079 and 1361. Tested.
+      see opens any pane in this window with all that scrolled by, also one that shows a closed
+      folder. A closed word in a pane's title goes along with every message.
+      Do: keep such sessions in another Tern window. see can't reach them there.
+  K12 Closed names can slip into a draft.                   request (464-470). Tested.
+      Only text from a ~, / or \ up to the next space is checked. ~/family-letters/a.txt is refused,
+      but family-letters/a.txt, /home/me/my family/a.txt and the words my family letters folder go
+      through. Do: look for such names before you choose Yes.
+  K40 A helper can start inside a closed folder.            Lines 513 and 1081. Tested.
+      The folder a helper starts in isn't checked against keep-out.txt. And see opens any file that
+      list doesn't name, files with keys and passwords too, without asking you. Your privacy guard
+      may stop that. Do: check where a new helper starts, and add such names to keep-out.txt.
+  K14 The assistant can open your other chats by itself.    asked_for (1119-1121). Tested.
+      look, find and alike want --ok, but it types that itself. read needs none, and see opens a
+      chat's file by its path, a closed title too.
+      Do: put words from folders that must stay closed in keep-out.txt.
+  K15 A short chat id can open the wrong chat.              pick (1264-1272). Tested.
+      The id beef opened a newer chat titled Best beef recipes. If two ids start alike, the newest
+      wins. Do: check the title in the first line it reads.
+  K17 Pictures of your screen stay on disk.                 cmd_see (1052-1105). Tested.
+      They go only when see runs again and they are ten minutes old. Pictures you had it read are
+      copied there too. Do: delete them in state/shots.
+  K21 Deleting state/ doesn't forget everything.            Read in the code and the files.
+      START HERE.txt (line 48) says it does. 1 Using MyDive.txt lists the other places. One is the
+      old record in rollback/before-v1/, which going back puts to use again. Do: close MyDive, then
+      have a list of the exact files made before you delete any. Claude's and Codex's own folders
+      also hold your other chats.
+  K24 Web pages open without a question.                    Lines 1399 and 1401. Read in the code.
+      The site sees the visit, and an address can carry words out. START HERE.txt (lines 28-31)
+      doesn't say so. Do: say no web pages once it has read something private.
+  K25 A preview can go to Astra unasked, and Astra may see more. fast (963-978). Partly tested.
+      Nothing asks you before a preview or a quick answer runs. With --by codex an unsent draft for
+      Codex goes to OpenAI that way. And Codex runs with -s read-only (line 969), so it can read
+      files (inferred), though the label says "saw only the draft" (line 1009). Claude gets no tools
+      (line 974). Do: say previews by Claude only.
+  K27 Looking up one chat keeps copies of others.           sessions (1182-1240). Tested.
+      The title and last exchange of up to 60 recent chats go into state/seen.json, even with a
+      closed word in the title (lines 1217-1218). read does it without --ok. Do: delete that file.
+  K28 A listing shows the names of closed things.           Lines 1085-1086. Tested.
+      see on a folder lists every name in it. keep-out.txt (line 1) says "never lists".
+  K44 MyDive may have a tool that publishes pages.          Line 1398. Documentation only.
+      Claude Code can load its artifacts tool in spite of --strict-mcp-config, --tools doesn't limit
+      it (/cli-reference), and the gate doesn't check it (line 1399). It should ask you first.
+      Do: choose No.
+
+COULD MISLEAD YOU, COST YOU WORK OR GET IN THE WAY
+  K36 After a refused rewrite, a draft can get stuck.       Lines 120-125 and 569-571. Tested.
+      MyDive won't write over a draft you changed, nor while its pane is busy, too small or shows a
+      question. For a changed one it tells you to clear the box first (line 430). If you then clear
+      it, send that draft or say "leave it", the next draft there is typed, but counts as the old,
+      finished job: no question comes, "leave it" finds no draft, and a rewrite calls it not its
+      own. If you had sent the old one, MyDive can announce its answer as if it were the new one's.
+      Do: if it's right, press Enter in that pane yourself. The answer shows up with your next
+      message. If not, clear the box once more and ask again. That worked in the test.
+  K35 "Leave it" can leave the draft in the box.            cmd_cancel (602-628). Tested.
+      If MyDive can't see the box, because the pane shows a question or is in another window, it
+      says only that the draft is cancelled. If the draft is taller than its pane, it says you typed
+      it yourself. Do: look at the box after "leave it", and empty it yourself.
+  K37 Words you type while it replaces a draft are lost.    write (415-459), line 619. Tested.
+      They are erased with the old draft and kept nowhere, and MyDive reports success. The same goes
+      for "leave it". Do: don't type in that box until MyDive says it is done.
+  K29 The record can be wrong about what was sent.          status (631-663). Tested.
+      You press Enter yourself, and the answer pushes your words off the screen before MyDive looks.
+      With Codex, or in a pane you opened, the draft then counts as dropped, "nothing sent from
+      here". If you changed a lot before you sent it, MyDive says "you sent something else instead",
+      though the answer does come in. And a draft you cleared can count as sent, if its words are
+      still on the screen. After a normal send, "leave it" says only that there is no open draft
+      (line 164). Do: believe the pane, or the same request may run twice. Esc there stops the job.
+  K48 "Failed" can be wrong.                                status (631-663). Tested.
+      If MyDive can't make out what runs in the pane, for example because Windows doesn't answer in
+      time, it says "its session is closed", also about a helper that is working. In a pane you
+      opened, a session that did die shows as stopped or waiting for you. Do: look at the pane.
+  K42 A draft with an up or down arrow in it gets stuck.    Lines 308 and 384. Tested.
+      MyDive takes the sign for hidden text. It types the draft, but can't ask about it, replace it
+      or take it out. Do: clear the box yourself, and have it write -> or words instead. If no
+      question comes after that, see K36.
+  K7  A reply that it has started counts as finished.       cmd_done (791-838). Tested.
+      Any first reply makes the job answered, even one that says it has only started. A later reply
+      joins the job if it has the same prompt id. If not, and a newer request is running in that
+      Claude helper, it is shown as the answer to that one, without a warning (line 836). Otherwise
+      it is only in the thread, and answer says you already have it. Which happens in real life
+      isn't known. Do: look at that pane later, and give that helper nothing new until it is done.
+  K47 A very long Codex report may never arrive.            Line 523. Inferred, limit tested.
+      Codex passes its whole report as one piece, every request of that session included, and Ubuntu
+      refuses a piece of 131,072 characters or more. MyDive would then show the helper as idle.
+      Do: look at that pane, and start a new Codex session for a new subject.
+  K43 After two hours it stops waiting.                     Line 1507. Tested.
+      They count from the draft, not from your Yes. The answer is kept, and shows up with your next
+      message. Do: ask what is still open.
+  K8  Page 1 counts as the whole answer.                    cmd_answer (873-908). Tested.
+      After it, jobs says "No open jobs." (line 913). Do: ask for the rest, with --again --page 2.
+  K9  Previews don't see your edits.                        Lines 1009, 1013 and 1018. Tested.
+      preview, quick and check use MyDive's own version. Do: tell MyDive the change instead.
+  K10 A failed preview sticks.                              ahead (991-1005). Tested.
+      The failure is kept and shown again for that version of the draft. Do: have it drafted again,
+      with the same words, and preview that.
+  K11 The check on your words can wrongly say all clear.    compared (981-988). Tested.
+      If the second model answers in another form, such as {}, it says "Everything in it is in your
+      words." (line 986). Do: read the draft yourself.
+  K19 A reopened conversation can lose its drafts.          Lines 1392-1394. Tested.
+      Until you say something it doesn't count as open, and another open one can take them over.
+      Reopening was never tried live (review/v1-evidence.txt, line 47). Do: say something first.
+  K41 After /clear MyDive can't reach its own drafts.       mine (147-150). Tested in part.
+      The old conversation number counts as open until you close the tab. That /clear starts a new
+      number is inferred. Do: click New instead. If you typed mydive sit, close that tab first.
+  K20 Going back goes too far.                              Read in the script, not run.
+      rollback/back-to-before-v1.sh (lines 7-12) restores the build from before v1. That one has no
+      gate. After anything you say next, a No included, its assistant can press Enter. It showed
+      Anthropic your ten newest chats (rollback/before-v1/mydive, lines 614-632 and 241-242). START
+      HERE.txt isn't put back. Run twice, it overwrites the saved v1 files and record. Claude
+      helpers opened by today's build then refuse every message, because the old build lacks a
+      command they call (line 520).
+      Do: close all helpers first. For the manual-only build, have rollback/before-send/ put back by
+      hand, with before-we-send.txt from rollback/before-ask-every-time/. It has the holes of K34.
+      It must stay runnable, or the gate is off (K4). 3 Changing MyDive safely.txt says how.
+  K22 Your instructions disagree about previews.            Read. T8 shows what it does.
+      how-I-work.txt (line 25) says "don't hold it back for a preview". Lines 42 and 43 there want
+      it first. Line 74 points to a heading that is gone. Do: choose No until you have seen it.
+  K32 Some gaps aren't announced.                           Lines 1094, 1163 and 1228. Tested.
+      The chat commands see only the 60 chats that changed last. read and find show only Claude's
+      last words per turn. A PDF page that is just a picture is left out. Do: a miss proves nothing.
+  K13 Closed words close harmless things.                   Lines 467, 1081 and 1218. Tested.
+      trial closes industrial-notes.txt. call hides a chat titled Automatically sort photos, and
+      nothing tells you. Do: rename the file or the chat.
+  K16 A cut-off chat title hangs the chat commands.         title_of (1170-1179). Tested.
+      They never end if a chat file stops inside its title. Do: press Esc. It can hang again until
+      more is written to that chat.
+  K23 One check is outdated, one opens your private copy.   review/check_v1.py. Tested.
+      one_door (line 284 there) expects two places that write to a pane, and now there are three.
+      old_thread (lines 1069-1075 there) opens the old record, and START HERE.txt (line 50) still
+      says to run them all. A word runs every check with that word in its name, so old, read and
+      thread open it too. Do: have agents run checks one at a time by name, and never those three.

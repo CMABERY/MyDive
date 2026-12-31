@@ -1,0 +1,21 @@
+# Folders mydive never lists, reads or searches. One word per line; a folder is skipped if its name contains the word.
+# Your calls, family messages and the runs that read them. Add your own.
+call
+family
+records
+parts-record
+parts-desk
+exomem
+product-opportunity
+brand-research
+blinded-evaluation
+business-context
+finance
+privacy
+# My test leftovers
+zz-
+trial
+scratchpad
+dev-shm
+loop-pilot
+crew-

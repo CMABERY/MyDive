@@ -1,0 +1,387 @@
+MY OWN WINDOW MANAGER: THE DESIGN
+December 30, 2026. Design only. Nothing is built, installed or changed on this PC.
+I call it "the desk" here. Rename it as you like.
+
+
+1. THE IDEA
+------------------------------------------------------------------------------------------
+Your GlazeWM, with the same keys, plus an agent that notices what you keep doing by hand. It
+draws where things would go, on your real screen, and waits. Nothing moves until you say yes.
+It acts alone only on things you've said "always do that" about.
+
+Five keys are new. Shift means "from now on":
+
+    Alt+Y   yes, this once            Alt+Shift+Y   always do that
+    Alt+N   not now                   Alt+Shift+N   never offer this again
+    Alt+U   undo the last change
+
+None of them is used in your GlazeWM file. You can also hold one key and say it.
+
+
+2. WHAT USING IT IS LIKE
+------------------------------------------------------------------------------------------
+Made up, using your real apps, keys and screen.
+
+THE FIRST MINUTE
+It reads the GlazeWM file you have now. Alt+WASD, Alt+1 to 9, Alt+X for Thorium, the blue edge
+and the gaps are the same. One thing is better straight away: go to your other Windows desktop
+and back, and every window is where you left it. GlazeWM loses the layout when you do that.
+It makes no offers yet, because it hasn't seen anything.
+
+YOU ASK FOR SOMETHING
+You hold the talk key: "Tern on the left, browser on the right, Notepad under the browser."
+A dashed outline appears for each window, with a live picture of that window inside.
+
+    ╔═ Tern ══════════════════════════════╗  ┌╌ Thorium ╌╌╌╌╌╌╌╌╌╌╌╌┐
+    ║                                     ║  ╎                      ╎
+    ║                                     ║  ╎                      ╎
+    ║                                     ║  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+    ║                                     ║  ┌╌ Notepad ╌╌╌╌╌╌╌╌╌╌╌╌┐
+    ║                                     ║  ╎                      ╎
+    ╚═════════════════════════════════════╝  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+      solid: where it is now                   dashed: where it would go
+
+Nothing has moved. "Bigger on the left." The outlines shift. Alt+Y, and the windows slide in.
+
+IT NOTICES SOMETHING
+Your rules open Notepad in the middle, on top of everything. Three times this week you dragged
+it to the right of Tern. The third time, a dashed outline appears there:
+
+    Notepad here? You've moved it there 3 times.
+
+You can ignore it. After 20 seconds it fades, and that counts as "not now".
+
+YOU SAY "ALWAYS DO THAT"
+You press Alt+Shift+Y. It shows you the rule in one sentence:
+
+    When Notepad opens while Tern is in front, put it on the right, a third of the screen.
+    Only Notepad, only beside Tern. Otherwise I'll ask.
+
+Next time it just happens, with a short note in the corner: "Notepad, right. Alt+U undoes it."
+
+IT GETS ONE WRONG
+One day you wanted Notepad in the middle. Alt+U puts it back, and the desk says "Paused. I'll
+ask next time." One undo is enough for it to lose the right to act alone on that. It gets it
+back only if you say "always" again.
+
+ANOTHER AGENT WANTS SOMETHING
+Codex, working in Tern, wants its test page beside it. You get the same dashed outline with its
+name on it: "Codex asks: test page here?" Same keys, same rules. Codex can't say yes for you.
+
+YOU START SOMETHING NEW
+"I'm comparing two answers. Both side by side, what I asked on top, nothing else." It draws
+that, you change it by talking, and it keeps it under a name. Next time you say "comparing".
+That is a setup: which apps, where they go, and which rules count while you're in it.
+
+"WHAT DID YOU DO TODAY?"
+    On its own      5 times, from 2 rules you gave
+    Offered         3. You took 2
+    Undone          1. That rule is paused
+    Left this PC    app names and places for 3 offers, to Anthropic. No titles, no text
+
+
+3. FOUR LOOKS
+------------------------------------------------------------------------------------------
+The same moment in each: it offers to put Notepad on the right. The keys, the rules and the
+agents are identical, so you can change your mind about the look later.
+
+
+A. JUST WINDOWS                         A friend at your PC wouldn't notice it's there.
+
+    ┌────────────────────────────────────────────────────────────────────┐
+    │  1  2 [3] 4      Notepad on the right?  yes / always / no     9:14 │
+    ├────────────────────────────────────────────────────────────────────┤
+    │ ╔═ Tern ═══════════════════════════════════╗ ░░░░░░░░░░░░░░░░░░░░░ │
+    │ ║                                          ║ ░░░░░░░░░░░░░░░░░░░░░ │
+    │ ║                                          ║ ░░░░░░ Notepad ░░░░░░ │
+    │ ║                                          ║ ░░░░░░░░░░░░░░░░░░░░░ │
+    │ ╚══════════════════════════════════════════╝ ░░░░░░░░░░░░░░░░░░░░░ │
+    └────────────────────────────────────────────────────────────────────┘
+
+  Looks like    Windows' own blur, Windows' own font, your accent color. The bar is the Dock
+                that comes with PowerToys, so Zebar can go
+  Moves like    Windows does now
+  Good          The least to build and nothing to get used to
+  Catch         The least yours, and an offer in the bar is easy to miss
+
+
+B. PENCIL AND INK                       What's proposed is pencil. What you approved is ink.
+
+      ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·    ·
+      ╔═ Tern ═══════════════════════════════════╗   ┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
+      ║                                          ║   ╎                 ╎
+      ║                                          ║   ╎  Notepad here?  ╎
+      ║                                          ║   ╎  You've moved   ╎
+      ║                                          ║   ╎  it 3 times.    ╎
+      ║                                          ║   ╎                 ╎
+      ╚══════════════════════════════════════════╝   └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+      ·    ·    ·    ·    ·    ·    ·    ·    ·     Alt+Y inks it      ·
+
+  Looks like    The gaps are drawing paper: warm white by day, dark slate by night. Offers are
+                thin grey dashed lines. Your blue is the ink. Small plain type, no fake
+                handwriting
+  Moves like    Lines draw themselves, then the window slides along them
+  Its trick     A window that got there by an "always" rule has a small ink dot in its corner.
+                Hold Alt+G and the whole screen shows its rules in place: ink for always,
+                pencil for still asking
+  Good          You see the end before you say yes, and you can see what runs by itself
+  Catch         It lives in the gaps, so it needs them. You have 30 pixels, which is enough
+
+
+C. DEPTH                                How far down you are is how hard you are to reach.
+
+     ~  ~  ~  ~  ~  ~  ~  1  surface: mail, music, browsing  ~  ~  ~  ~  ~
+     1 │
+       │
+     3 ├●  ░ ╔═ Tern ═══════════════════════════╗ ░ ┌─ Thorium ───────┐ ░
+       │   ░ ║                                  ║ ░ │                 │ ░
+     5 │   ░ ║                                  ║ ░ │                 │ ░
+       │   ░ ╚══════════════════════════════════╝ ░ └─────────────────┘ ░
+     7 │
+       │        one idea is waiting for you at the surface
+     9 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  deep: one window, nothing else  ▓▓▓▓▓▓▓▓▓▓▓▓
+
+  Looks like    Workspaces 1 to 9 go down instead of across. The gaps turn from pale to dark blue
+                as you go, and a gauge on the left edge shows how deep you are
+  Moves like    The whole screen sinks or rises
+  Its trick     Deeper down, offers wait until you come back up
+  Good          One move says both where you are and "leave me alone". Fits your dive names
+  Catch         Windows won't let an app mute other apps' pop-ups. You'd press Windows' own
+                focus button, and the screen would sink with it. The most work to build
+
+
+D. THE MARGIN                           No bar, no icons. It writes you a note.
+
+    ╔═ Tern ═══════════════════════════════════╗   Comparing two answers.
+    ║                                          ║
+    ║                                          ║   Codex went quiet
+    ║                                          ║   a minute ago.
+    ║                                          ║
+    ║                                          ║   You keep moving Notepad
+    ║                                          ║   to the right. Shall I
+    ║                                          ║   open it there?
+    ║                                          ║
+    ╚══════════════════════════════════════════╝   yes    always    not now
+
+  Looks like    A narrow column of plain sentences in a book typeface. Workspaces are called
+                what you're doing, not 3
+  Moves like    Nothing moves. A new sentence is just there
+  Its trick     You answer it the way you'd answer a person, out loud or by typing
+  Good          The easiest to talk to, and agents are good at sentences
+  Catch         About 300 of your 2,560 pixels, though it folds away. You read it, you don't
+                glance at it
+
+
+MY PICK: B, Pencil and ink. You decide by seeing a result and reacting to it, and this look is
+exactly that. It also shows, without opening anything, what may happen without asking.
+
+
+4. WHAT WINDOWS DOES, AND WHAT THE DESK DOES
+------------------------------------------------------------------------------------------
+  Snap, by mouse or Win+arrow       Stays. The desk sees where the window landed and tiles the
+                                    rest around it
+  Windows desktops, Win+Ctrl+arrow  Stay yours. No agent can switch them. Each one keeps its own
+                                    workspaces 1 to 9
+  Alt+Tab, Task View, taskbar       Stay. Pick a window from another workspace and you go there
+  Focus sessions                    You start them. The desk sees it and holds its offers
+  Command Palette (PowerToys, on)   Type "desk" to find setups, rules and today's list
+  The Dock (in Command Palette)     Can replace Zebar. The desk adds its workspaces and offers
+  FancyZones (PowerToys, on)        Does the same job as tiling. I'd turn it off, after asking
+  PowerToys Workspaces (off)        Leave it off. Agents can't create one, and it can't snap
+
+The desk does the rest itself, with GlazeWM's logic: splits, directions, floating, full screen,
+workspaces 1 to 9, and rules for new windows.
+
+What yours would have that GlazeWM 3.10.1 doesn't: a remembered layout for each Windows desktop,
+automatic layouts, smooth movement, and the offers.
+
+
+5. HOW IT WORKS
+------------------------------------------------------------------------------------------
+    you ───── keys, mouse, voice ───────┐
+                                        v
+    any agent ── asks ──> THE GATE ── yes ──> THE WINDOW ENGINE ──> Windows
+                             ^                        │
+                             │                        v
+                        THE RULE BOOK            THE DAY LOG (stays on this PC)
+                                                      │
+                                                      v
+                       an agent writes  <── THE NOTICER counts repeats
+                       the offer
+
+THE WINDOW ENGINE is plain code. It works with no agent and no internet. If it crashes, a small
+guard program brings every hidden window back.
+
+THE DAY LOG holds app, place, size, workspace, time, and whether you or the desk moved it. It
+doesn't hold titles, text, keys, pictures or sound. You can allow titles for one app at a time.
+With titles on, a window whose title contains a word from your keep-out list is logged as "a
+private window". Kept 30 days. Delete the folder to forget everything.
+
+THE NOTICER is plain counting, no AI: the same move by hand, in the same situation, three times.
+
+THE WRITER is an agent that turns a repeat into an offer. By default that is Claude Code on your
+plan, run once per offer with its tools switched off. It gets app names, places and counts.
+
+THE GATE treats every agent the same:
+  1. The agent says what would move, where, and why.
+  2. The desk checks that it can be done, and draws it.
+  3. You say yes, always, not now or never, or you ignore it.
+  4. It happens once. "Always" adds one rule, exactly as drawn.
+  5. Alt+U takes it back. Undoing something automatic pauses its rule.
+
+THE RULE BOOK is a text file, one sentence per line:
+
+    # What the desk may do without asking. Delete a line to take it back.
+    when Notepad opens beside Tern      put it right, a third wide        always, Dec 30
+    when a Codex pane goes quiet        bring it beside this one          ask each time
+
+A rule is built from a short list of "when" and "do". No scripts. If it can't be said in one
+sentence, it can't run by itself.
+
+WHAT AN AGENT CAN ASK FOR
+  Place, resize, split or float a window. Move it to a workspace. Open an app from your list.
+  Save a setup. Change a color, a gap or a key. Suggest a rule.
+  Changes to the look are shown for 15 seconds and then go back unless you keep them, the way
+  Windows does it when you change the screen resolution.
+
+WHAT LEAVES THIS PC
+  To Anthropic   app names, places and counts, when Claude writes an offer, and what you say to
+                 it. Simple commands like "bigger on the left" are handled here and never leave
+  To OpenAI      the same, only if you let Codex do it
+  Not sent       the day log, titles, anything inside a window. Speech becomes text on this PC
+
+LOCKED BY HOW IT'S BUILT
+  - Agents can only ask. The desk has no command for typing, clicking, pressing Enter, closing
+    a window, switching Windows desktops, reading what's in a window, or saying yes.
+  - Yes and always need a real key press. Windows marks presses and clicks that a program made,
+    and the desk ignores those for approvals. Your other shortcuts still accept them, so
+    AutoHotkey and your mouse buttons keep working.
+  - You can remove a rule by editing the file. A rule added that way only becomes a question,
+    because an agent could have typed it.
+
+ONLY A PROMISE
+  - Your agents in Tern have a full shell. One could move a window without asking the desk. The
+    desk would see the move, but not always who did it.
+  - An agent that set out to tamper with the desk's own files could. Closing that gap means
+    running the part that keeps the rules as administrator. I'd start without it.
+
+BUILT WITH
+  - C# on .NET 10, compiled to a native program, and Windows App SDK 2.7 for what you see. One
+    language for everything, because PowerToys add-ons, the agent connection and Microsoft's UI
+    kit all support it directly. GlazeWM went the other way, from C# to Rust, for speed and
+    stability. If catching keys turns out too slow, only that part moves to Rust.
+  - Agents connect through MCP, the standard that Claude and Codex both support, or through a
+    plain "desk" command. Your December tests showed agents use a command well once a note tells
+    them it exists.
+  - Tern has its own commands, so the desk can also move a pane into its own window and tell
+    when a pane has gone quiet.
+  - GlazeWM's license is GPL. Learning from how it works is fine. Copying its code would put
+    yours under the same license if you ever share it.
+
+
+6. WHAT I CHECKED, AND WHAT IS A GUESS
+------------------------------------------------------------------------------------------
+CHECKED ON YOUR PC, reading only
+  - Windows 11 25H2, build 26200.9974. One screen, 2560 x 1440. GlazeWM 3.10.1 and Zebar 3.3.1
+    running, PowerToys 0.102.
+  - GlazeWM hides windows with an undocumented call. The pieces it needs are registered on your
+    build, and your GlazeWM is set to use it. It had nothing hidden when I looked, so I haven't
+    seen it work here.
+  - GlazeWM isn't tracking any of the six windows on your other Windows desktop. That fits the
+    bug report about lost layouts. My check printed counts only, no names or titles.
+  - An ordinary program can see which Windows desktop a window is on, and whether a focus
+    session is running. The Windows function that tells whether a window is snapped is there.
+  - Windows Hello isn't set up, so approvals don't depend on it.
+  - Your processor meets Microsoft's advice for speech recognition on the PC.
+  - Windows' own registry of agent tools (odr.exe) isn't on this PC, so I don't use it.
+
+MICROSOFT SAYS SO
+  - An outside app can't move other apps' windows between Windows desktops: it "will not work
+    for windows that your process doesn't own". On switching: "Only the user should instigate
+    that change."
+  - It can't open an app in a chosen place, only move it afterwards. Microsoft says this about
+    its own PowerToys, and that the public tools for apps don't include Snap.
+  - It can't move windows that run as administrator unless it runs as administrator too.
+  - It can't start a focus session or Do Not Disturb without a token from Microsoft.
+  - Shortcuts with the Windows key are reserved for Windows. Yours use Alt, so that's fine.
+  - It can reserve a screen edge, and it can show live pictures of other apps' windows inside
+    its own.
+  - Key presses and clicks made by a program are marked as such.
+  - Speech recognition on the PC works without a special AI chip. It is still experimental.
+  - An app may refuse a size. Some windows won't go as narrow as you'd like.
+
+READ IN GLAZEWM'S OWN CODE AND ISSUES
+  - How it hides windows, colors edges and moves the focus.
+  - Losing the layout when you switch Windows desktops: a fix was proposed on November 7 and is
+    not merged. Windows that run as administrator: reported in 2024, still open.
+  - The ID of the hiding call is the same from Windows 10 to 11 24H2. The one for controlling
+    Windows desktops has changed several times. That's why I use the first and not the second.
+
+MEASURED BY ANOTHER PROJECT, NOT BY ME (wyndow, November 29, on Windows 11 26H2)
+  - Hidden windows still give live pictures, and moving them dropped no frames on a 120 Hz
+    screen. The exception was the Settings app, whose picture went stale.
+  - Hidden windows stay in the taskbar and in Alt+Tab, and the hiding call works on 26H2, the
+    version you'd update to next.
+
+STILL A GUESS, with how I'd test it
+  1. Three repeats is the right moment to offer.        Use it for a week and count your "no"s
+  2. Snap and tiling can share a screen.                Snap 20 windows by hand and watch
+  3. Offers are good without window titles.             Compare a few with and without
+  4. Speech on this PC copes with how you talk.         Twenty of your own sentences
+  5. Every way to fake a key press is marked.           Try each one I can find
+  6. Agents in Ubuntu can reach a Windows program over  Try Claude and Codex. If it's shaky, the
+     MCP. One person reports Codex couldn't.            plain command does the job
+  7. An update could end the undocumented hiding call.  Can't be tested. The fallback is to
+                                                        minimize windows, which is slower
+
+MY CALLS, CHANGE ANY OF THEM
+  - Titles off. Three repeats before an offer. At most three offers a day, one at a time, never
+    while you're typing. The day log is kept 30 days.
+  - The agent never asks for "always". The key is there, but only you bring it up.
+  - Closing windows is always yours.
+  - Its own workspaces instead of Windows desktops, because Windows doesn't let an app run those.
+
+
+7. IF YOU SAY BUILD
+------------------------------------------------------------------------------------------
+  1. Test the guesses with throwaway code.
+  2. Build the new part first: offers, always and undo, on top of the GlazeWM you run now, which
+     takes commands from other programs. If the offers annoy you, you've lost little.
+  3. Build your own engine and swap GlazeWM out, with one key to go back.
+  4. Add the look you picked.
+
+
+8. SOURCES
+------------------------------------------------------------------------------------------
+Windows desktops, what apps may do
+  https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ivirtualdesktopmanager
+  https://learn.microsoft.com/en-us/archive/blogs/winsdk/virtual-desktop-switching-in-windows-10
+  https://devblogs.microsoft.com/oldnewthing/20201123-00/?p=104476
+Opening apps in place, and Snap
+  https://learn.microsoft.com/en-us/windows/powertoys/workspaces
+Windows that run as administrator
+  https://learn.microsoft.com/en-us/windows/powertoys/administrator
+Focus sessions
+  https://learn.microsoft.com/en-us/uwp/api/windows.ui.shell.focussessionmanager
+Marked key presses and clicks
+  https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-kbdllhookstruct
+  https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct
+Speech recognition on the PC
+  https://learn.microsoft.com/en-us/windows/ai/apis/speech-recognition
+Live pictures of other windows, and bars at the screen edge
+  https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmregisterthumbnail
+  https://learn.microsoft.com/en-us/windows/win32/shell/application-desktop-toolbars
+PowerToys Dock and FancyZones
+  https://learn.microsoft.com/en-us/windows/powertoys/command-palette/dock
+  https://learn.microsoft.com/en-us/windows/powertoys/fancyzones
+GlazeWM, and the proposed fix for Windows desktops
+  https://github.com/glzr-io/glazewm
+  https://github.com/glzr-io/glazewm/pull/1467
+The IDs of the undocumented calls, by Windows version
+  https://github.com/MScholtes/VirtualDesktop
+wyndow's measurements
+  https://github.com/fmgoliveira/wyndow/blob/main/docs/research/animation.md
+  https://github.com/fmgoliveira/wyndow/blob/main/docs/research/hooks-and-cloak.md
+Agent connection (MCP), and running Claude Code without a window
+  https://modelcontextprotocol.io/specification/2026-07-28/changelog
+  https://code.claude.com/docs/en/headless

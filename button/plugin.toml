@@ -1,0 +1,7 @@
+schema = 1
+id = "mydive"
+name = "MyDive"
+version = "1.0.0"
+description = "Two buttons in the bottom bar: bring MyDive beside me, or start it fresh."
+icon = "sparkle"
+window = "window.luau"

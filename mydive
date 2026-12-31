@@ -1,0 +1,1538 @@
+#!/usr/bin/env python3
+"""MyDive v1. It reads what I point at, drafts in the pane I mean, and brings the answer back.
+
+Nothing is sent without me. MyDive asks first, with Claude Code's own Yes or No, and my Yes covers that one text.
+Or I press Enter in that pane myself.
+
+  mydive sit                        open the assistant I talk to, in this Tern pane
+  mydive see WHAT [--page N]        read what I point at: a file, a pane in this window, or the word screen
+             [--lines A-B]          only those lines, to check a quote
+  mydive draft NAME [--with claude|codex] [--model M] [--effort E] [--cwd DIR] < request
+                                    type it into that session's own box. --with opens a new session beside me
+  mydive cancel NAME                take the draft out again and drop that job
+  mydive send NAME                  ask me Yes or No, and press Enter on that draft only if I say Yes
+  mydive watch NAME                 wait until I have sent it and the answer is in. Run it in the background
+  mydive answer NAME [--again]      the answer to that job, once, with the preview I saw
+  mydive jobs                       what is waiting, working, stuck, failed or done
+  mydive preview NAME [--by codex]  a made-up version of the finished result, from the draft alone
+  mydive quick NAME [--by codex]    the same draft answered right now from memory
+  mydive check NAME                 what in the draft was not in my words
+  mydive decide NAME                keep my last message as my decision, for that job or question only
+  mydive thread [WORDS] [-n N]      my exact words, the drafts, what I sent, what came back
+  mydive look | find WORDS | alike  my other Claude chats. Only when I ask: they need --ok
+  mydive read ID [-n N] [--page N]  one chat I name
+
+Who sees what: this assistant is Claude, so what it reads goes to Anthropic. preview, quick and check
+send the draft to Anthropic, or to OpenAI with --by codex, which works only for a draft meant for Codex.
+A draft reaches its own pane's company when it is sent.
+"""
+import argparse, concurrent.futures as cf, contextlib, datetime as dt, difflib, fcntl, hashlib, json, mmap, os, re, shlex, subprocess, sys, time, uuid
+
+HOME = os.path.dirname(os.path.realpath(__file__))
+STATE = os.environ.get("MYDIVE_STATE", os.path.join(HOME, "state"))
+THREAD = os.path.join(STATE, "thread.jsonl")
+ROOTS = [("Windows", "/mnt/c/Users/cmabery/.claude/projects"), ("Ubuntu", os.path.expanduser("~/.claude/projects"))]
+CLAUDE = next((p for p in (os.path.expanduser("~/.local/bin/claude"), "/usr/local/bin/claude") if os.path.exists(p)), "claude")
+TERN = os.environ.get("MYDIVE_TERN", os.path.expanduser("~/.local/bin/tern"))
+CMD = "/mnt/c/Windows/System32/cmd.exe"
+PAGE = 24_000  # Claude cuts a command's output at 30,000 characters, so a page has to stay under that
+NOISE = ("<agent-message", "<task-notification", "[SYSTEM", "[Request interrupted", "This session is being continued",
+         "<local-command", "<command-", "<artifact-content", "Permission granted", "<cross-session-message", "<system-reminder")
+
+
+class Stop(Exception):
+    """Something needs me. The message says what, and nothing more is done."""
+
+
+# ---------------------------------------------------------------- the thread: one line per event, only ever added to
+
+@contextlib.contextmanager
+def locked(name, wait=True):
+    os.makedirs(os.path.join(STATE, "locks"), mode=0o700, exist_ok=True)
+    with open(os.path.join(STATE, "locks", re.sub(r"[^\w-]", "_", str(name))), "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except OSError:
+            yield False
+            return
+        yield True
+
+
+def note(**kw):
+    row = {"at": dt.datetime.now().isoformat(timespec="milliseconds"), "t": time.time(), **kw}
+    with locked("thread"), open(THREAD, "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
+def notes():
+    out = []
+    try:
+        for x in open(THREAD, errors="replace"):
+            try:
+                out.append(json.loads(x))
+            except ValueError:
+                pass  # a line cut short by a crash; the rest still counts
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def seat_id():
+    return os.environ.get("CLAUDE_CODE_SESSION_ID") or "terminal"
+
+
+def heard(seat=None):
+    """My own words to this assistant, saved from the keyboard before it saw them: the last, and a few before it."""
+    mine = [n["words"] for n in notes() if n["kind"] == "me" and n.get("seat") == (seat or seat_id())]
+    return (mine[-1], mine[-6:-1]) if mine else ("", [])
+
+
+def started(pid):
+    """When a process began. Together with its number that names one process for good."""
+    try:
+        return open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        return None
+
+
+def register(seat, pid):
+    os.makedirs(os.path.join(STATE, "seats"), mode=0o700, exist_ok=True)
+    with open(os.path.join(STATE, "seats", f"{re.sub(r'[^\w-]', '', seat)}.json"), "w") as f:
+        json.dump({"pid": pid, "started": started(pid)}, f)
+
+
+def alive(seat):
+    """Is the conversation that owns a draft still open?"""
+    try:
+        d = json.load(open(os.path.join(STATE, "seats", f"{seat}.json")))
+        return d["started"] is not None and started(d["pid"]) == d["started"]
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def jobs():
+    """Every job, folded together from the thread. A job is one request: its drafts, what I sent, what came back."""
+    out = {}
+    for n in notes():
+        j = out.get(n.get("job"))
+        k = n["kind"]
+        if k == "draft" and n.get("job"):
+            if not j:
+                j = out[n["job"]] = dict(job=n["job"], seat=n.get("seat"), origin=n.get("origin", ""), state="drafted", answers=[], given=0, preview=None, versions=[],
+                                         decisions=[], sent=None, changed=False, prompt=None, agreed=None)
+            j.update({x: n.get(x) for x in ("name", "block", "agent", "sid", "rev", "request", "shown", "t", "at")})
+            j["versions"].append(n["request"])
+        elif not j:
+            continue
+        elif k == "submitted":
+            j.update(state="submitted", sent=n.get("text") or j["sent"], changed=n.get("changed", False), prompt=n.get("prompt") or j["prompt"], sent_at=n["at"], sent_t=n.get("t", 0))
+        elif k == "answer":
+            j["answers"].append(n)
+            if j["state"] == "submitted":
+                j["state"] = "answered"
+        elif k == "cancelled":
+            j.update(state="cancelled", why=n.get("why", ""))
+        elif k == "preview":
+            j["preview"] = n
+        elif k == "delivered":
+            j["given"] = n["count"]
+        elif k == "decision":
+            j["decisions"].append(n)
+        elif k == "took over":
+            j["seat"] = n["seat"]
+    return out
+
+
+def mine(j):
+    """A job belongs to the conversation that started it. Another one may only pick it up once that one is closed."""
+    me = seat_id()
+    return j["seat"] == me or me == "terminal" or not alive(j["seat"])
+
+
+def job_named(name, states=None):
+    """My newest job under that name. Someone else's job with the same name is never picked."""
+    every = [j for j in jobs().values() if j["name"] == name]
+    ours = [j for j in every if mine(j) and (not states or j["state"] in states)]
+    if ours:
+        j = ours[-1]
+        if j["seat"] != seat_id() and seat_id() != "terminal":
+            note(kind="took over", job=j["job"], seat=seat_id(), before=j["seat"])
+        return j
+    if any(not mine(j) for j in every):
+        raise Stop(f"'{name}' belongs to another conversation that is still open. Only that one can change, cancel or read it.")
+    raise Stop(f"There is no {'open draft' if states else 'job'} called '{name}'.")
+
+
+# ---------------------------------------------------------------- Tern: which window, which pane, who is in it
+
+def tern(*args, timeout=20):
+    try:
+        r = subprocess.run([TERN, *map(str, args)], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 124, "", f"Tern didn't answer ({type(e).__name__})"
+    return r.returncode, r.stdout.replace("\r", ""), r.stderr.replace("\r", "").strip()
+
+
+def windows_env(name, interop=None):
+    """A variable from the Windows side of a pane. Tern puts the pane's number there, and it can't be mistaken for another."""
+    env = {**os.environ, **({"WSL_INTEROP": interop} if interop else {})}
+    try:
+        v = subprocess.run([CMD, "/d", "/c", f"echo %{name}%"], cwd="/mnt/c", env=env, capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return "" if v.startswith("%") else v
+
+
+def my_pane():
+    return os.environ.get("MYDIVE_PANE") or windows_env("TERN_PANE")
+
+
+def panes():
+    """The panes of the window I am in. Tern finds the window by my own pane; if mine isn't in the list, it is the wrong one."""
+    me = my_pane()
+    if not me:
+        raise Stop("I'm not running inside a Tern pane, so I can't tell which window is yours. Start me with mydive sit in a Tern tab.")
+    code, out, err = tern("inspect", "--json")
+    if code:
+        raise Stop(f"Tern didn't answer: {err or out or code}")
+    d = json.loads(out)
+    more = {p["pane"]: p for p in d.get("panes", [])}
+    rows = [dict(id=str(b["id"]), title=b.get("title") or "", tab=t["id"], tab_name=t.get("name") or "", exited=b.get("exited"), session=s["name"],
+                 working=bool(more.get(b["id"], {}).get("working")), quiet=more.get(b["id"], {}).get("quiet_ms", 0))
+            for s in d["sessions"] for t in s["tabs"] for b in t["blocks"]]
+    if me not in [r["id"] for r in rows]:
+        raise Stop(f"Tern is showing me a window without my own pane in it ({len(rows)} panes seen). I won't guess which window is yours.")
+    return rows
+
+
+def who(pane, sid=None):
+    """Which Claude or Codex really runs in that pane, read from the running process and not from the pane's title."""
+    found = []
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            argv = open(f"/proc/{pid}/cmdline", errors="replace").read().split("\0")
+            names = [os.path.basename(x) for x in argv[:2]]
+            agent = next((a for a in ("claude", "codex") if a in names), None)
+            if not agent or {"-p", "--print", "exec", "app-server", "mcp", "mcp-server", "daemon"} & set(argv[1:4]) or (sid and sid not in " ".join(argv)):
+                continue
+            env = dict(x.split("=", 1) for x in open(f"/proc/{pid}/environ", errors="replace").read().split("\0") if "=" in x)
+            if env.get("WSL_INTEROP"):
+                found.append((agent, env["WSL_INTEROP"]))
+        except (OSError, ValueError):
+            continue
+    with cf.ThreadPoolExecutor(8) as ex:
+        for agent, where in ex.map(lambda f: (f[0], windows_env("TERN_PANE", f[1])), dict.fromkeys(found)):
+            if where == str(pane):
+                return agent
+    return None
+
+
+def cells(ansi, paint=False):
+    """The screen, character by character, each marked dim or not. Both programs print hints dim and typed text plain."""
+    out, dim, bg = [], False, None
+    for m in re.finditer(r"\x1b\[([0-9;:]*)m|\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.|([^\x1b])", ansi, re.S):
+        if m.group(2) is not None:
+            out.append((m.group(2), dim, bg) if paint else (m.group(2), dim))
+        elif m.group(1) is not None:
+            codes, i = (m.group(1) or "0").split(";"), 0
+            while i < len(codes):
+                c = codes[i]
+                if c in ("38", "48", "58"):  # a colour: its numbers are not styles
+                    n = 4 if codes[i + 1:i + 2] == ["2"] else 2
+                    if c == "48":
+                        bg = codes[i + 1:i + n + 1]
+                    i += n
+                elif c in ("", "0"):
+                    dim, bg = False, None
+                elif c == "49":
+                    bg = None
+                elif c == "22":
+                    dim = False
+                elif c == "2":
+                    dim = True
+                i += 1
+    return out
+
+
+def read_box(ansi):
+    """What is typed in a Claude or Codex message box. None when no box is showing, for example during a question."""
+    chars = cells(ansi, paint=True)
+    s = "".join(c for c, _, _ in chars)
+    # A narrow Claude header can spend most of its width on the session name.
+    rules = list(re.finditer(r"─{12,}|(?m:^─{1,11}(?= [^─❯›\n]{1,90} ─\n❯\xa0))", s))
+    pads = list(re.finditer(r"(?m)^( {12,})\n›(?= )", s))
+    if pads and (not rules or pads[-1].start() > rules[-1].start()):
+        # Codex also frames its composer with two full rows of shaded spaces.
+        pad = pads[-1]
+        width = len(pad[1])
+        bg = chars[pad.start()][2]
+        if not bg:
+            return None
+        end = next((i for i in range(pad.start(), len(chars))
+                    if s[i] != "\n" and chars[i][2] != bg), len(s))
+        bottom = "\n" + pad[1]
+        region = s[pad.end():end].rstrip("\n")
+        if not region.endswith(bottom):
+            return None
+        a, b, top = pad.end(), pad.end() + len(region) - len(bottom), pad.start()
+        if not s[a:b].strip():  # no hint, possibly just whitespace or a blank suffix
+            return None
+    else:
+        if len(rules) < 2:
+            return None
+        a, b, end = rules[-2].end(), rules[-1].start(), rules[-1].end()
+        start = re.match(r"\s*(?:[^─❯›\n]{0,90}─{1,4})?\s*[❯›]", s[a:b])
+        if not start:
+            return None
+        a += start.end()
+        top, width = rules[-2].start(), len(rules[-1][0])
+    tail = s[end:]
+    # Codex may show a title after " · " and help can take many rows. Check
+    # for a real prompt or selection controls even after those status lines.
+    if (any(ASKING.search(row.partition(" · ")[0]) for row in tail.splitlines())
+            or re.search(r"(?im)[❯›]|esc to cancel|enter to (?:select|confirm)|press [yn] to\b"
+                         r"|[\[(](?:y/n|n/y|yes/no|no/yes)[\])]|^[^\w\n]*\d+[.)] +(?:yes|no)\b"
+                         r"|^[^\w\n]*(?:approve|allow|confirm|continue|proceed) *\?", tail)):
+        return None
+    inside = chars[a:b]
+    text = s[a:b].replace("\xa0", " ")
+    # Claude's suggested next request is free-form. Only ignore an entirely
+    # dim hint starting at the input position. Keep mixed text and its spaces.
+    if re.match(r" \S", text) and not any(c.strip() and not dim for c, dim, _ in inside):
+        if (s[a - 1] == "❯" and not re.match(r" \d+[.)]\s", text)
+                or text.strip() == "Ask Codex to do anything" or re.fullmatch(r'Try "[^\n]*"', text.strip())):
+            text = ""
+    # With no other rows visible a full-height draft can be clipped without an arrow.
+    fills = not s[:top].strip() and not tail.strip() and bool(text.strip())
+    return dict(text=text, width=width, above=fills or any(c in "↑↓" for c in text))
+
+
+def squash(t):
+    """Text without its spacing, because a pane wraps and pads what is typed."""
+    return re.sub(r"\s+", "", t or "")
+
+
+def tidy(t):
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]{2,}", " ", t)).strip()
+
+
+ASKING = re.compile(r"trust (?:the files in )?this folder|do you want to [^\n?]{0,80}\?|would you like to [^\n?]{0,80}\?|allow command[^\n]{0,60}|enter to confirm", re.I)
+
+
+def look_at(block):
+    """One pane right now: its box, whether it is busy, whether it is asking me something."""
+    row = next((r for r in panes() if r["id"] == str(block)), None)
+    if not row or row["exited"] is not None:
+        return dict(open=False, box=None, busy=False, asking=None, screen="", quiet=0)
+    code, out, err = tern("capture", block, "--ansi")
+    if code:
+        raise Stop(f"I couldn't read that pane: {err or code}")
+    box, plain = read_box(out), "".join(c for c, _ in cells(out))
+    ask = None if box else ASKING.search(plain[-6000:])
+    busy = row["working"] or "esc to interrupt" in plain[-1500:]
+    return dict(open=True, box=box, busy=busy and not ask, asking=ask and " ".join(ask.group(0).split()), screen=plain, quiet=row["quiet"])
+
+
+# ---------------------------------------------------------------- typing. This is the only place that writes to a pane
+
+EDIT_KEYS = {"ctrl+j", "ctrl+u", "ctrl+k", "ctrl+e", "backspace", "delete"}  # new line and erase. None of them sends
+
+
+def press(block, *keys):
+    if not set(keys) <= EDIT_KEYS:
+        raise Stop("This part only types and erases. Sending goes through mydive send, which asks you first.")
+    return tern("send", block, "keys", *keys)[0] == 0
+
+
+def enter(block):
+    """The one key that sends. Only cmd_send uses it, after my Yes."""
+    return tern("send", block, "keys", "enter")[0] == 0
+
+
+def type_text(block, text):
+    if any(ord(c) < 32 or 127 <= ord(c) < 160 for c in text):
+        raise Stop("That text has a hidden control character in it, so I didn't type it.")
+    return tern("send", block, "text", "--", text)[0] == 0  # without --, a line starting with -- would vanish
+
+
+def clean(ask):
+    """A request as plain text: no hidden keys, no colour codes, no invisible or direction-changing characters."""
+    ask = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b.?", "", ask)
+    ask = re.sub(r"\r\n?|[\u2028\u2029\x0b\x0c\x85]", "\n", ask).replace("\t", "    ")
+    ask = re.sub(r"[\x00-\x09\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]", "", ask)
+    ask = "\n".join(line.rstrip() for line in ask.replace("─", "-").split("\n")).strip()
+    if not ask:
+        raise Stop("The request is empty.")
+    if ask[0] in "/!&":
+        raise Stop(f"A request can't start with '{ask[0]}', because the helper would run it as a command. Put a word in front.")
+    return ask
+
+
+def pieces(line, size=240):  # one long burst of text shows up as "[Pasted text]" and could not be read or checked
+    while len(line) > size:
+        cut = line.rfind(" ", 1, size)
+        cut = cut if cut > 0 else size
+        yield line[:cut]
+        line = line[cut:]
+    if line:
+        yield line
+
+
+def owned(box, text, unfinished=False):
+    """Does the box hold exactly what I typed there, and nothing of yours? Cutting the end off is a change of yours too."""
+    if box["above"] or not squash(box["text"]):
+        return False
+    # Undo the two prompt columns and right padding. Tern sometimes joins full
+    # Codex rows without newlines. Keep spaces and hard breaks inside the draft.
+    width = box["width"]
+    raw = (" " + box["text"]).removesuffix("\n").split("\n")
+    rows = [r[i:i + width].removeprefix("  ").rstrip() for r in raw for i in range(0, len(r) or 1, width)]
+    for i, row in enumerate(rows):
+        if not text.startswith(row):
+            return False
+        if i == len(rows) - 1:
+            return unfinished or row == text
+        if text.startswith("\n", len(row)):
+            text = text[len(row) + 1:]
+        elif len(text.split("\n", 1)[0]) > width - 4 and row:  # soft wrap
+            text = text[len(row):]
+            if not rows[i + 1].startswith(" "):
+                text = text.removeprefix(" ")
+        else:
+            return False
+
+
+@contextlib.contextmanager
+def holding(block, name):
+    """While a pane's draft is being changed, nobody else may write there or judge what its box means."""
+    with locked(f"pane-{block}", wait=False) as free:
+        if not free:
+            raise Stop(f"Something else is changing the draft in {name} right now. I left it alone.")
+        yield
+
+
+def write(block, name, text, old="", unfinished=False, running=False):
+    """Put a draft in a box that is empty or holds exactly my earlier draft. Then look at what is really there. The caller holds the pane."""
+    p = look_at(block)
+    if not p["open"]:
+        raise Stop(f"{name}'s pane is closed.")
+    if not p["box"]:
+        raise Stop(f'{name} is asking you something first: "{p["asking"]}" Only you can answer that.' if p["asking"] else f"I can't see a message box in {name}, so I didn't type.")
+    if p["busy"] or running and p["quiet"] < 4000:
+        raise Stop(f"{name} is still working. I didn't type anything.")
+    if squash(p["box"]["text"]):
+        if not old:
+            raise Stop(f'There is already something typed in {name}, and it isn\'t mine: "{tidy(p["box"]["text"])[:400]}" I left it alone.')
+        if p["box"]["above"]:
+            raise Stop(f"{name}'s box is taller than its pane, so I can't tell whether you changed the hidden part. I left it alone. Make the pane bigger, or clear the box.")
+        if not owned(p["box"], old, unfinished):
+            raise Stop(f'You changed the draft in {name} yourself, so I left yours alone. It now says:\n{tidy(p["box"]["text"])}\nTo have me rewrite it, clear the box first.')
+        for turn in range(6):
+            lines = old.count("\n") + 3
+            press(block, "ctrl+e", *["ctrl+u", "backspace"] * lines, *(["delete", "ctrl+k"] * lines if turn else []))
+            time.sleep(0.15)
+            now = look_at(block)["box"]
+            if now is None or (squash(now["text"]) and squash(now["text"]) not in squash(old)):
+                raise Stop(f"Something else changed in {name} while I was replacing the draft, so I stopped. Have a look at that pane.")
+            if not squash(now["text"]):
+                break
+        else:
+            raise Stop(f"I couldn't empty {name}'s box, so I didn't type the new version.")
+    ok = True
+    for i, line in enumerate(text.split("\n")):
+        if i:
+            ok = ok and press(block, "ctrl+j")
+        for n, part in enumerate(pieces(line)):
+            if n:
+                ok = ok and press(block, "ctrl+e")  # a pause in the typing, or Codex folds a long line into "[Pasted Content]"
+            ok = ok and type_text(block, part)
+    seen, until = None, time.time() + 3
+    while time.time() < until:
+        seen = look_at(block)
+        if seen["box"] and squash(seen["box"]["text"]) == squash(text):
+            return "all of it"
+        if seen["box"] and seen["box"]["above"] and squash(text).endswith(squash(seen["box"]["text"]).replace("↑", "")) and squash(seen["box"]["text"]):
+            return "the end of it"
+        time.sleep(0.2)
+    there = tidy(seen["box"]["text"])[:600] if seen and seen["box"] else "no message box"
+    raise Stop(f"{'Tern refused part of it' if not ok else 'What appeared is not what I typed'}, so don't send it yet. {name} now shows: \"{there}\"")
+
+
+# ---------------------------------------------------------------- drafts and jobs
+
+def request():
+    ask = clean(sys.stdin.read())
+    for path in re.findall(r"""[~/\\][^\s"'<>|]{3,}""", ask):
+        hit = next((w for w in keep_out() if w in path.lower()), None)
+        if hit:
+            raise Stop(f"Not drafted. The request points at '{path}', which you keep closed ('{hit}' in keep-out.txt).")
+    return ask
+
+
+def setting(name):
+    """One line from before-we-send.txt, without its comment."""
+    try:
+        for line in open(os.path.join(HOME, "before-we-send.txt")):
+            if line.split(":")[0].strip().lower() == name and ":" in line:
+                return line.split(":", 1)[1].split("#")[0].strip().lower()
+    except OSError:
+        pass
+    return ""
+
+
+def find_pane(name, opening=False):
+    """The pane I mean: a helper of mine by its name, or a pane in this window by its number or its exact title. A near match is a guess, so it only gets named."""
+    rows = [r for r in panes() if r["exited"] is None and r["id"] != my_pane()]
+    ids = {r["id"] for r in rows}
+    held = {n["block"]: n for n in notes() if n["kind"] == "opened" and n.get("block") in ids}
+    ours = [n for n in held.values() if n["name"] == name and mine({"seat": n.get("seat")})]
+    if ours:
+        return ours[-1]["block"], ours[-1]
+    if opening:
+        return None, {}
+    hits = [r["id"] for r in rows if name == r["id"]] or [r["id"] for r in rows if name in (r["title"], r["tab_name"])]
+    free = [h for h in hits if h not in held or mine({"seat": held[h].get("seat")})]
+    if hits and not free or not hits and any(n["name"] == name for n in held.values()):
+        raise Stop(f"'{name}' belongs to another conversation that is still open. I left it alone.")
+    if len(free) > 1:
+        raise Stop(f"{len(free)} panes are called '{name}': {', '.join(free)}. Tell me the number.")
+    if not free:
+        near = [f"{r['id']} \"{r['title'][:50]}\"" for r in rows if name.lower() in (r["title"] + " " + r["tab_name"]).lower()]
+        raise Stop(f"No session called '{name}' is open in this window." + (f" Did you mean {' or '.join(near[:4])}? Tell me the number." if near else " Say claude or codex and I'll open a new one beside us."))
+    return free[0], held.get(free[0], {})
+
+
+def open_beside(a):
+    """A new session in a pane next to me, with an empty box. It gets no prompt: that would send it."""
+    me, sid, d = my_pane(), str(uuid.uuid4()), os.path.join(STATE, "helpers")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    rows = panes()
+    tab = next(r["tab"] for r in rows if r["id"] == me)
+    ours = [n["block"] for n in notes() if n["kind"] == "opened" and n.get("seat") == seat_id() and n["block"] in [r["id"] for r in rows if r["tab"] == tab and r["exited"] is None]]
+    cwd = os.path.abspath(os.path.expanduser(a.cwd))
+    if cwd == os.path.expanduser("~"):  # Claude asks about the home folder every time, so use one folder of our own
+        cwd = os.path.join(HOME, "desk")
+        os.makedirs(cwd, exist_ok=True)
+    prog = os.path.realpath(__file__)
+    if a.agent == "claude":
+        hook = lambda what: [{"hooks": [{"type": "command", "command": shlex.join([prog, what, sid])}]}]
+        run = ["claude", "--session-id", sid, "--name", a.name, "--settings", json.dumps({"hooks": {"UserPromptSubmit": hook("submitted"), "Stop": hook("done")}})]
+        run += (["--model", a.model] if a.model else []) + (["--effort", a.effort] if a.effort else [])
+    else:
+        run = ["codex", "-c", "notify=" + json.dumps([prog, "done", sid])] + (["-m", a.model] if a.model else []) + (["-c", f'model_reasoning_effort="{a.effort}"'] if a.effort else [])
+    script = os.path.join(d, sid + ".sh")
+    with open(script, "w") as f:
+        f.write(f"#!/usr/bin/env bash\nexport MYDIVE_STATE={shlex.quote(STATE)}\ncd {shlex.quote(cwd)} || exit 1\nexec {shlex.join(run)}\n")
+    os.chmod(script, 0o700)
+    where = ["split", ours[-1], "down"] if ours else ["split", me, "right"]
+    code, out, err = tern(*where, "--keep-open", "--", "wsl.exe", "-d", os.environ.get("WSL_DISTRO_NAME", "Ubuntu-24.04"), "--cd", "/", "--", "bash", "-lc", script)
+    block = out.strip()
+    tern("focus", me)  # my typing stays where I am
+    if code or not block.isdigit() or block not in [r["id"] for r in panes()]:
+        raise Stop(f"Tern didn't open a pane beside us: {err or out or code}")
+    return block, note(kind="opened", name=a.name, agent=a.agent, sid=sid, block=block, cwd=cwd, seat=seat_id())
+
+
+def settled(block, name, sid):
+    """Wait for a new session to be ready, and make sure it is the one I started."""
+    until = time.time() + 25
+    while time.time() < until:
+        p = look_at(block)
+        if not p["open"]:
+            raise Stop(f"{name} closed again right after opening. Look at its pane.")
+        if p["asking"]:
+            raise Stop(f'{name} is open beside us, but it is asking you something first: "{p["asking"]}" Answer it there, then tell me and I\'ll put the draft in.')
+        if p["box"] and who(block, sid):
+            return
+        time.sleep(0.3)
+    raise Stop(f"{name} didn't get ready in time. Look at its pane.")
+
+
+def cmd_draft(a):
+    if not re.fullmatch(r"[\w .-]{1,40}", a.name):
+        raise Stop("Use a short plain name: letters, numbers, spaces and dashes.")
+    ask, (words, _) = request(), heard()
+    block, info = find_pane(a.name, bool(a.agent))
+    fresh = not block
+    if fresh:
+        block, info = open_beside(a)
+    elif a.agent and info.get("agent") and info["agent"] != a.agent:
+        raise Stop(f"'{a.name}' is already open and runs {info['agent']}. Pick another name for a {a.agent} session.")
+    sid = info.get("sid")
+    here = lambda state: [j for j in jobs().values() if j["block"] == block and j["state"] == state]
+    if any(not mine(j) for j in here("drafted")):
+        raise Stop(f"{a.name} holds a draft from another conversation that is still open. I left it alone.")
+    for j in here("drafted"):
+        status(j)  # you may have sent it, or emptied the box, since I last looked
+    last = (here("drafted") or [None])[-1]
+    tried = next((n for n in reversed(notes()) if n["kind"] in ("draft", "not drafted") and n["name"] == a.name and n.get("seat") == seat_id()), {})
+    again = last or (tried if tried.get("kind") == "not drafted" else None)
+    job = dict(job=again["job"] if again else uuid.uuid4().hex[:6], rev=(last["rev"] + 1) if last else 1, seat=seat_id(), name=a.name, block=block, agent=info.get("agent"), sid=sid, words=words,
+               origin=again["origin"] if again else words, request=ask)
+    try:
+        if fresh:
+            settled(block, a.name, sid)
+        agent = who(block, sid)
+        if not agent:
+            raise Stop(f"The pane called {a.name} isn't running {'the session I opened' if sid else 'Claude or Codex here in Ubuntu'} any more, so I didn't type.")
+        job["agent"] = agent
+        with holding(block, a.name):
+            seen = write(block, a.name, ask, last["request"] if last else "", bool(last) and last["shown"] == "not checked", bool(here("submitted")))
+            if last and jobs()[last["job"]]["state"] != "drafted":  # you pressed Enter on the earlier version while I was typing this one
+                job.update(job=uuid.uuid4().hex[:6], rev=1)
+            note(kind="draft", shown=seen, **job)
+    except Stop as e:
+        # keep the text so nothing is lost. If the box may hold part of it, the job knows; otherwise the old draft still stands
+        partly = "don't send it yet" in str(e)
+        note(kind="draft" if partly else "not drafted", shown="not checked", **{**job, "why": str(e)})
+        raise Stop(f"{e}\nThe draft is kept in the thread. Nothing was sent.")
+    if last and last["seat"] != seat_id() and seat_id() != "terminal":
+        note(kind="took over", job=job["job"], seat=seat_id(), before=last["seat"])
+    print(f"In {a.name}'s box now, version {job['rev']}, not sent. When it's right: mydive send {shlex.quote(a.name)} asks you Yes or No, or you press Enter there."
+          + (" The pane only shows the end of it, so I could only check that part." if seen == "the end of it" else "")
+          + ("" if sid else f" I didn't open {a.name}, so I can't bring its answer back by myself."))
+    if job["rev"] == 1 and sid:  # said here, where it can't be forgotten
+        ahead_ = setting("preview")
+        print(f"Now, in the background: mydive watch {shlex.quote(a.name)}"
+              + (f"\nMy setting is preview: {ahead_}. If this {'is a long job' if ahead_ == 'long jobs' else 'wants one'} and I didn't say skip it, also in the background: mydive preview {shlex.quote(a.name)} (tell me it shows the draft to Anthropic), and show me that before you ask to send"
+                 if ahead_ in ("always", "long jobs") else ""))
+
+
+def cmd_cancel(a):
+    j = job_named(a.name, ("drafted",))
+    try:
+        status(j)
+    except Stop:
+        pass
+    j = jobs()[j["job"]]
+    if j["state"] == "submitted":
+        raise Stop(f"You already sent that one, so it is running. To stop it, press Esc in {a.name}'s pane.")
+    left = ""
+    if j["state"] == "drafted":
+        with holding(j["block"], a.name):
+            try:
+                p = look_at(j["block"])
+                if p["box"] and squash(p["box"]["text"]):
+                    if (owned(p["box"], j["request"], j["shown"] == "not checked") and not p["busy"]
+                            and who(j["block"], j["sid"]) == j["agent"]):
+                        press(j["block"], "ctrl+e", *["ctrl+u", "backspace"] * (j["request"].count("\n") + 3))
+                        time.sleep(0.2)
+                        now = look_at(j["block"])["box"]
+                        left = " Some text is still in its box." if not now or squash(now["text"]) else ""
+                    else:
+                        left = " What you typed there yourself is still in its box."
+            except Stop as e:
+                left = f" I couldn't check its box: {e}"
+            note(kind="cancelled", job=j["job"], why="you dropped it")
+    print(f"{a.name} is cancelled. Nothing was sent.{left}")
+
+
+def status(j):
+    """Where a job stands, from what the helper reported and what its pane shows. Says so when it can't tell."""
+    if j["state"] in ("cancelled", "answered"):
+        return j["state"], ""
+    p, there = look_at(j["block"]), not j["sid"] or who(j["block"], j["sid"])
+    if not p["open"] and j["sid"] and there:
+        return "out of sight", "its pane is in another window, so I can't see it"
+    if not p["open"] or not there:
+        return "failed", "its session is closed" + (" and it never answered" if j["state"] == "submitted" else ". The draft is still in the thread")
+    if p["asking"]:
+        return "needs you", f'it is asking "{p["asking"]}"'
+    if j["state"] == "submitted":
+        return ("working", "") if p["busy"] or p["quiet"] < 4000 else ("stopped", "it is idle and there is no answer. It may have been interrupted")
+    if not p["box"]:
+        return "waiting for you", "I can't see its box"
+    if squash(p["box"]["text"]):
+        return "waiting for you", "your Enter" if owned(p["box"], j["request"], j["shown"] == "not checked") or p["box"]["above"] else "you are changing it"
+    # An empty box means you sent it or took it out, but only if nobody is changing the draft at this moment. So hold the pane and look again.
+    with locked(f"pane-{j['block']}", wait=False) as free:
+        if not free:
+            return "waiting for you", "the draft is being changed"
+        now = jobs()[j["job"]]
+        if (now["state"], now["rev"]) == (j["state"], j["rev"]):
+            p = look_at(j["block"])
+            if p["box"] and not squash(p["box"]["text"]) and not p["asking"]:
+                if p["busy"] or squash(j["request"])[-60:] in squash(p["screen"]):  # Codex reports a request only with its answer, so until then the pane is the evidence
+                    note(kind="submitted", job=j["job"], text=None, seen="in the pane")
+                    return ("working", "") if p["busy"] or p["quiet"] < 4000 else ("stopped", "it was sent, but there is no answer")
+                if j["shown"] != "not checked":
+                    note(kind="cancelled", job=j["job"], why="its box was emptied")
+                    return "cancelled", "its box is empty"
+                return "waiting for you", "its box is empty"
+    return "waiting for you", "the draft was just changed"
+
+
+def in_box(j):
+    """What would really go out if Enter were pressed in that pane right now. Stops when I couldn't be shown it truthfully."""
+    name, p = j["name"], look_at(j["block"])
+    if not p["open"]:
+        raise Stop(f"{name}'s pane is closed.")
+    if not p["box"]:
+        raise Stop(f'{name} is asking you something first: "{p["asking"]}" Only you can answer that.' if p["asking"] else f"I can't see a message box in {name}.")
+    if p["busy"] or p["quiet"] < 4000 and any(x["block"] == j["block"] and x["state"] == "submitted" for x in jobs().values()):
+        raise Stop(f"{name} is still working.")
+    if who(j["block"], j["sid"]) != j["agent"]:
+        raise Stop(f"The pane called {name} isn't running the session that draft was for any more.")
+    box, there = p["box"], squash(p["box"]["text"])
+    if not there:
+        raise Stop(f"{name}'s box is empty.")
+    if j["shown"] == "not checked":
+        raise Stop(f"That draft never arrived whole in {name}, so it has to be drafted again first.")
+    whole = owned(box, j["request"])
+    if whole or box["above"] and squash(j["request"]).endswith(re.sub("[↑↓]", "", there)):
+        text, changed = j["request"], False
+    elif not box["above"] and similar(j["request"], tidy(box["text"])):
+        text, changed = tidy(box["text"]), True
+    else:
+        raise Stop(f"What is in {name}'s box isn't my draft any more{', and its pane is too small to show all of it' if box['above'] else ''}. If it's right, press Enter there yourself.")
+    mark = hashlib.sha256(f"{j['job']} {j['rev']} {whole} {there}".encode()).hexdigest()[:16]
+    return dict(text=text, changed=changed, part=not whole and not changed, mark=mark)
+
+
+def question(name):
+    """What I read above Yes and No. The text comes from the pane itself, not from what the assistant says about it."""
+    j = job_named(name, ("drafted",))
+    status(j)  # you may have sent it, or emptied the box, since I last looked
+    j = jobs()[j["job"]]
+    if j["state"] != "drafted":
+        raise Stop(f"That draft is {'already sent' if j['state'] in ('submitted', 'answered') else 'no longer in the box'}.")
+    now, most = in_box(j), 450  # Claude Code shows about ten lines of this, so what matters comes first
+    size = len(now["text"])
+    note(kind="asked", job=j["job"], rev=j["rev"], mark=now["mark"], seat=seat_id(), name=name)
+    return (f"Send this to {name}? It runs {'Codex, so it goes to OpenAI' if j['agent'] == 'codex' else 'Claude, so it goes to Anthropic'}."
+            + (" You changed it yourself, and this is your version." if now["changed"] else "")
+            + (" Its pane shows only the end, so I could check only that part." if now["part"] else "")
+            + (f" It's {size} characters long and only starts here. Read the rest in its pane." if size > most else "")
+            + "\n\n" + (now["text"] if size <= most else now["text"][:most].rstrip() + " ..."))
+
+
+def cmd_send(a):
+    """Presses Enter on one draft after my Yes. That Yes covers the text I was shown, in that pane, once."""
+    j = job_named(a.name, ("drafted",))
+    last = next((n for n in reversed(notes()) if n["kind"] in ("asked", "pressed") and n.get("job") == j["job"]), {})
+    if last.get("kind") != "asked" or last["seat"] != seat_id():
+        raise Stop("Not sent. This works only inside mydive sit, where you get a Yes or No first.")
+    with holding(j["block"], a.name):
+        now = in_box(j)
+        if now["mark"] != last["mark"]:
+            raise Stop(f"Not sent. The text in {a.name}'s box changed after you were asked. Run mydive send again, so the Yes is about what is there now.")
+        note(kind="pressed", job=j["job"], seat=seat_id(), name=a.name)  # written first, so one Yes can never press twice
+        if not enter(j["block"]):
+            raise Stop(f"Tern didn't take the Enter for {a.name}. Look at that pane.")
+        until = time.time() + 6
+        while time.time() < until:
+            time.sleep(0.3)
+            p, state = look_at(j["block"]), jobs()[j["job"]]["state"]
+            if state != "drafted" or p["busy"] or p["asking"] or p["box"] and not squash(p["box"]["text"]):
+                if state == "drafted":
+                    note(kind="submitted", job=j["job"], text=None, changed=now["changed"], seen="in the pane")
+                print(f"Sent to {a.name}, after your Yes." + ("" if j["sid"] else f" I didn't open {a.name}, so I can't bring its answer back by myself."))
+                return
+    raise Stop(f"I pressed Enter in {a.name}, but the text is still in its box. Look at that pane before anything else.")
+
+
+def cmd_submitted(a):
+    """Claude tells me here, word for word, what I sent. Prints nothing, because the helper would read it."""
+    got = json.load(sys.stdin)
+    text = (got.get("prompt") or "").strip()
+    if text and not text.startswith(NOISE):
+        took(a.sid, text, got.get("prompt_id"))
+
+
+def similar(a, b):
+    return difflib.SequenceMatcher(None, a.split(), b.split()).ratio() >= 0.5
+
+
+def took(sid, text, prompt=None, candidates=()):
+    """Tie what was really sent to the job it belongs to."""
+    every = [j for j in jobs().values() if j["sid"] == sid]
+    waiting = [j for j in every if j["state"] == "drafted" or j["state"] == "submitted" and not j["sent"]]
+    j = waiting[-1] if waiting else None
+    if j and candidates:  # No verified history boundary. Look for the draft among retained inputs.
+        old = {squash(x["sent"]) for x in every if x["sent"]}
+        versions = {squash(v) for v in j["versions"]}
+        matches = [m for m in candidates if squash(m) not in old and
+                   (squash(m) in versions or similar(j["request"], m))]
+        if not matches or (old and len(matches) > 1):
+            note(kind="submitted", job=j["job"], text=None, prompt=prompt, seen="unconfirmed")
+            return j["job"]
+        text = matches[0]
+    exact = j and squash(j["request"]) == squash(text)
+    earlier = j and not exact and squash(text) in [squash(v) for v in j["versions"][:-1]]
+    if j and (exact or earlier or similar(j["request"], text)):
+        note(kind="submitted", job=j["job"], text=text, changed=not exact and not earlier, prompt=prompt, seen="reported by the helper")
+        if earlier:  # you sent an earlier version. The newer one is still in the box, as a draft of its own
+            note(kind="draft", job=uuid.uuid4().hex[:6], rev=1, words="", shown=j["shown"], **{k: j[k] for k in ("seat", "name", "block", "agent", "sid", "origin", "request")})
+        return j["job"]
+    if j:
+        note(kind="cancelled", job=j["job"], why="you sent something else instead")
+    home = next((n for n in reversed(notes()) if n["kind"] == "opened" and n.get("sid") == sid), None)
+    if not home:
+        return None
+    own = uuid.uuid4().hex[:6]
+    note(kind="draft", job=own, rev=1, seat=home.get("seat"), name=home["name"], block=home["block"], agent=home["agent"], sid=sid, words="", origin="(you typed this in the pane yourself)", request=text, shown="yours")
+    note(kind="submitted", job=own, text=text, changed=False, prompt=prompt, seen="reported by the helper")
+    return own
+
+
+def interrupted_between(j, before, after):
+    """A hand-typed retry and a steer can produce identical notifications."""
+    try:
+        if who(j["block"], j["sid"]) != "codex":
+            return False
+        parts = squash(look_at(j["block"])["screen"]).rsplit("›", 3)
+    except (Stop, OSError, ValueError):
+        return False
+    return (len(parts) == 4 and parts[1].startswith(squash(before))
+            and "■Conversationinterrupted-" in parts[1][len(squash(before)):] and parts[2].startswith(squash(after)))
+
+
+def cmd_done(a):
+    """A helper finished a turn. Claude gives the reply on standard input, Codex as an argument with the text I sent."""
+    got = json.loads(a.payload) if a.payload else json.load(sys.stdin)
+    if a.payload and got.get("type") != "agent-turn-complete":
+        return
+    text = (got.get("last-assistant-message") or got.get("last_assistant_message") or "").strip()
+    inputs = got.get("input-messages") or []
+    asked = inputs[0] if inputs else ""
+    if not text or re.fullmatch(r'\{\s*"title"\s*:.*\}', text, re.S) or asked.startswith("Generate a concise, single-line task title"):
+        return  # Codex also reports the small step where it names its tab
+    with locked(f"done-{a.sid}"):
+        turn = got.get("prompt_id") or got.get("turn-id")
+        mark = hashlib.sha256(f"{a.sid}{turn}{text}".encode()).hexdigest()[:16]
+        log = notes()
+        if any(n.get("mark") == mark for n in log):
+            return  # the same reply reported twice
+        every = [j for j in jobs().values() if j["sid"] == a.sid]
+        job = next((j["job"] for j in every if turn and j["prompt"] == turn), None)
+        meta, candidates = {}, ()
+        if not job and inputs:
+            # Take the first new request. Later inputs can be steering or a compaction summary.
+            def cursor(rows):
+                return [len(rows), hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]]
+            prev = next((n["cursor"] for n in reversed(log) if n.get("sid") == a.sid and "cursor" in n), None)
+            meta["cursor"] = cursor(inputs)
+            start = prev[0] if prev and len(inputs) > prev[0] and cursor(inputs[:prev[0]]) == prev else 0
+            # A second draft is possible only after Codex went idle. An interrupted
+            # request can remain in history, or vanish during compaction.
+            pending = [j for j in every if j["state"] in ("drafted", "submitted") and not j["sent"]]
+            for j in pending[:-1]:
+                note(kind="cancelled", job=j["job"], why="a newer request superseded this unanswered one")
+                if start + 1 < len(inputs) and squash(inputs[start]) == squash(j["request"]):
+                    start += 1
+            if len(pending) == 1 and start + 1 < len(inputs) and interrupted_between(pending[0], inputs[start], inputs[start + 1]):
+                if squash(pending[0]["request"]) == squash(inputs[start]):
+                    note(kind="cancelled", job=pending[0]["job"], why="Codex showed an interruption before the next request")
+                start += 1
+            asked = inputs[start]
+            if start + 1 < len(inputs):
+                meta["multiple_inputs"] = True
+                if not start or len(pending) > 1:
+                    candidates = inputs[start:]  # Reconcile retained inputs against the active draft.
+        if not job and asked:
+            job = next((j["job"] for j in reversed(every) if j["sent"] and not j["answers"] and squash(j["sent"]) == squash(asked)), None) or took(a.sid, asked, turn, candidates)
+        if not job:
+            job = next((j["job"] for j in reversed(every) if j["state"] == "submitted"), None)
+        name = next((n["name"] for n in reversed(notes()) if n.get("sid") == a.sid and n.get("name")), "a helper")
+        note(kind="answer", job=job, name=name, sid=a.sid, answer=text, mark=mark, **meta)
+
+
+def cmd_watch(a):
+    """Waits beside the conversation: first for my Enter, then for the answer. Says one line and stops."""
+    j = job_named(a.name, ("drafted", "submitted", "answered"))
+    with locked(f"watch-{j['job']}", wait=False) as free:
+        if not free:
+            print(f"Already watching {a.name}.")
+            return
+        until, looked, bad, stamp, now = time.time() + a.timeout, 0, 0, None, j
+        while time.time() < until:
+            if stamp != os.path.getmtime(THREAD):
+                stamp = os.path.getmtime(THREAD)
+                now = jobs()[j["job"]]
+            if now["state"] == "answered":
+                print(f"{a.name} answered. Get it with: mydive answer {shlex.quote(a.name)}")
+                return
+            if now["state"] == "cancelled":
+                print(f"{a.name} was dropped ({now.get('why')}). Nothing to bring back.")
+                return
+            if time.time() - looked > 3:
+                looked = time.time()
+                try:
+                    what, why = status(now)
+                except Stop as e:
+                    what, why = "failed", str(e)
+                bad = bad + 1 if what in ("failed", "stopped", "needs you") else 0
+                if bad >= 3:  # seen three times in a row, so not just between two screens
+                    print(f"{a.name}: {what}. {why[:1].upper() + why[1:]}." + (f" Tell me, and once I've dealt with it run: mydive watch {shlex.quote(a.name)}" if what == "needs you" else ""))
+                    return
+            time.sleep(0.4)
+        print(f"{a.name}: no answer after {a.timeout // 60} minutes. {status(jobs()[j['job']])[0].capitalize()}. This is not a failure by itself.")
+
+
+def cmd_answer(a):
+    """The answer to a job, once. An older one is never passed off as the answer to a newer request."""
+    named = [j for j in jobs().values() if j["name"] == a.name and mine(j)]
+    old = [n for n in notes() if n["kind"] == "answer" and not n.get("job") and n.get("name") == a.name]
+    if not named and old:
+        paged(f"From before v1, not tied to a request. {a.name} answered at {old[-1]['at'][:16].replace('T', ' ')}:\n\n{old[-1]['answer']}", a.page, f"mydive answer {shlex.quote(a.name)}")
+        return
+    newest = job_named(a.name)
+    unseen = [j for j in named if len(j["answers"]) > j["given"]]
+    j = unseen[-1] if unseen and not a.again else next((x for x in reversed(named) if x["answers"]), newest) if a.again else newest
+    fresh = j["answers"] if a.again else j["answers"][j["given"]:]
+    if not fresh:
+        if j["answers"]:
+            print(f"You already have {a.name}'s answer. To see it again: mydive answer {shlex.quote(a.name)} --again")
+            return
+        what, why = status(j)
+        older = [x for x in named if x["answers"] and x["job"] != j["job"]]
+        print(f"No answer to this one yet. {a.name}: {what}{', ' + why if why else ''}." + (f" You have an older answer, from {older[-1]['answers'][-1]['at'][:16].replace('T', ' ')}, but it was to a different request." if older else ""))
+        return
+    head = ("LATE: you had dropped this job.\n" if j["state"] == "cancelled" else "") + ("This is about an EARLIER request, not the one you are on now.\n" if j["job"] != newest["job"] else "")
+    if j["agent"] == "codex" and not j["sent"]:
+        head += "Codex answered, but I couldn't verify which request it answered. Check the pane."
+    elif any(x.get("multiple_inputs") for x in fresh):
+        head += f'Codex reported several inputs. I matched "{short(j["sent"], 500)}". The report alone cannot distinguish steering, a restart or a summary.'
+    else:
+        head += f"{a.name} answered at {fresh[-1]['at'][11:16]}. This is its reply to:\n\"{short(j['sent'] or j['request'], 500)}\""
+    if j["changed"]:
+        head += "\nYou changed the draft before sending it. The text above is what you really sent."
+    if len(j["answers"]) > 1:
+        head += f"\nIt has replied {len(j['answers'])} times to this one request."
+    if j["preview"]:
+        same = j["preview"]["rev"] == j["rev"] and not j["changed"]
+        head += f"\n\nThe MADE-UP preview you saw{'' if same else ', which was for an earlier wording'}, to compare with:\n{j['preview']['text']}"
+    paged(head + "\n\n===== THE REAL ANSWER\n" + "\n\n===== AND THEN\n".join(x["answer"] for x in fresh), a.page, f"mydive answer {shlex.quote(a.name)} --again")
+    if not a.again:
+        note(kind="delivered", job=j["job"], count=len(j["answers"]), seat=seat_id())
+
+
+def cmd_jobs(a):
+    rows = [j for j in jobs().values() if mine(j) and (j["state"] in ("drafted", "submitted") or len(j["answers"]) > j["given"])]
+    print("\n".join(job_line(j) for j in rows) or "No open jobs.")
+
+
+def job_line(j):
+    if len(j["answers"]) > j["given"]:
+        return f"{j['name']}: ANSWERED, not shown to me yet. Get it with mydive answer {shlex.quote(j['name'])}"
+    try:
+        what, why = status(j)
+    except Stop as e:
+        what, why = "unknown", str(e)
+    return f"{j['name']} ({j['agent'] or 'session'}): {what}{', ' + why if why else ''} | \"{short(j['request'], 110)}\""
+
+
+def cmd_decide(a):
+    """My own words, kept as the decision for one job or one question. A lasting rule is mine to write, in how-I-work.txt."""
+    (words, _), job = heard(), None
+    if not words:
+        raise Stop("I have no message from you to keep.")
+    if any(j["name"] == a.name for j in jobs().values()):
+        job = job_named(a.name)["job"]
+    scope = "this job only" if job else "this question only"
+    note(kind="decision", job=job, about=a.name, words=words, scope=scope, seat=seat_id())
+    print(f'Kept for {a.name}, {scope}: "{short(words, 300)}"\nThis is not a rule. If you want it every time, you add it to {HOME}/how-I-work.txt yourself.')
+
+
+# ---------------------------------------------------------------- quick looks ahead. Always marked as made up, dropped when the draft moves on
+
+PREVIEW = """Someone is about to give the request below to a strong model that may work on it for hours. Do not do the work. Show them in a few seconds what the finished result would most likely look like, so they can tell whether it is what they want before they spend the time.
+
+First line, "It takes you to be after:", in plain words: who it assumes they are and what it assumes they want in the end. If the wording points one way, say so bluntly.
+
+Then a small mock-up of the real answer: its main conclusion, its main parts, and two or three lines as they would actually read. You are guessing, so put every invented name, number and finding in [square brackets].
+
+Last line, "It hinges on:", the one phrase that steers the result most, and the other way it could be read.
+
+Under 170 words. No preamble."""
+
+QUICK = """Answer the request below right now, from what you already know. Do not look anything up, open files, browse or use any tool, even if the request asks for research. The answer first, in under 180 words. Then one line, "Least sure of:". This lets the person judge whether a long, careful run is worth it."""
+
+ALIKE = """A person is working on a request. Below are their own first words for it, the current draft, their latest reaction, and then what they asked their AI sessions for recently, with how each one last ended. Go by the first words and the draft; the latest reaction may be just an edit such as "shorter". Find the ones that are really about the same thing, at most four. For each, one line: its [id] and title, when, and in what way it is the same or different. Then one line: what the pattern suggests they are really after, or whether something is already answered. If nothing is alike, say only: Nothing like this lately. Do not stretch. Under 130 words."""
+
+CHECK = """You compare a request an assistant wrote for a person with what the person actually said, so they can see at a glance what is not theirs. Only the words shown count.
+
+List, in a few words each:
+- added: wishes, jobs, limits or facts in the request that they did not say. Leave out tone, clearer wording, and naming the file or session.
+- missing: anything they asked for or set as a condition that the request leaves out or goes against.
+
+At most 3 of each, the most important first. Reply with one line of JSON: {"added": ["..."], "missing": ["..."]}"""
+
+
+def fast(system, body, by="claude", model="claude-opus-5-6"):
+    """One quick answer from a fresh model that sees only this text."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+    try:
+        if by == "codex":
+            out = os.path.join(STATE, f"fast-{os.getpid()}.txt")
+            subprocess.run(["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "-m", "gpt-6.3-astra", "-c", 'model_reasoning_effort="low"', "-o", out,
+                            system + "\n\n" + body], capture_output=True, timeout=90, cwd="/tmp", stdin=subprocess.DEVNULL)
+            text = open(out).read().strip()
+            os.remove(out)
+            return text
+        r = subprocess.run([CLAUDE, "-p", body, "--model", model, "--effort", "low", "--tools", "", "--strict-mcp-config", "--setting-sources", "project",
+                            "--no-session-persistence", "--system-prompt", system], capture_output=True, text=True, timeout=90, cwd="/tmp", env=env, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() or "The fast model gave no answer."
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"The fast model could not run ({type(e).__name__})."
+
+
+def compared(words, before, ask):
+    try:
+        got = json.loads(re.search(r"\{.*\}", fast(CHECK, ("Earlier, oldest first:\n" + "\n".join("- " + short(b, 600) for b in before) + "\n\n" if before else "")
+                                                   + f"What they said now:\n{short(words, 4000)}\n\nThe request:\n{ask}", model="claude-haiku-5-5"), re.S).group(0))
+        parts = [f"{label}: " + "; ".join(got[k][:3]) for k, label in (("added", "Not in your words"), ("missing", "Left out")) if got.get(k)]
+        return ". ".join(parts) or "Everything in it is in your words."
+    except (AttributeError, ValueError, KeyError, TypeError):
+        return "I couldn't compare it with your words."
+
+
+def ahead(a, kind, make, label):
+    """A look ahead at the draft as it is now. Kept for that version, so asking again is instant; thrown away if the draft has moved on."""
+    j = job_named(a.name, ("drafted", "submitted"))
+    by = getattr(a, "by", "claude")
+    if by == "codex" and j["agent"] != "codex":
+        raise Stop("That draft isn't for Codex, so I won't show it to OpenAI. Leave out --by codex.")
+    kept = next((n["text"] for n in reversed(notes()) if n["kind"] == kind and n.get("job") == j["job"] and n.get("rev") == j["rev"] and n.get("by") == by), None)
+    text = kept or make(j, by)
+    now = jobs()[j["job"]]
+    if now["rev"] != j["rev"] or now["state"] == "cancelled":
+        print(f"Dropped: that was for version {j['rev']}, and {'the job was cancelled' if now['state'] == 'cancelled' else 'the draft is at version ' + str(now['rev'])} by now. Don't show it.")
+        return
+    if not kept:
+        note(kind=kind, job=j["job"], rev=j["rev"], by=by, name=a.name, text=text)
+    print(f"[{label} Version {j['rev']}. The draft went to {'OpenAI (Astra)' if by == 'codex' else 'Anthropic (Claude)'} for this.]\n\n{text}")
+
+
+def cmd_preview(a):
+    ahead(a, "preview", lambda j, by: fast(PREVIEW, "The request:\n" + j["request"], by), "MADE UP. A guess at the finished result by a model that saw only the draft. Anything in [brackets] is invented.")
+
+
+def cmd_quick(a):
+    ahead(a, "quick", lambda j, by: fast(QUICK, "The request:\n" + j["request"], by), "FROM MEMORY. Nothing was looked up, so don't rely on the facts.")
+
+
+def cmd_check(a):
+    words, before = heard()
+    ahead(a, "check", lambda j, by: compared(words, [j["origin"], *before], j["request"]), "A second model compared the draft with your words.")
+
+
+# ---------------------------------------------------------------- reading what I point at
+
+def paged(text, page, again):
+    """Print one page, and always say what is not shown and how to get it."""
+    cuts, i = [], 0
+    while i < len(text):
+        j = min(len(text), i + PAGE)
+        if j < len(text):
+            nl = text.rfind("\n", i + PAGE // 2, j)
+            j = nl + 1 if nl > 0 else j
+        cuts.append((i, j))
+        i = j
+    cuts = cuts or [(0, 0)]
+    if not 1 <= page <= len(cuts):
+        raise Stop(f"There is no page {page}. It has {len(cuts)}.")
+    a, b = cuts[page - 1]
+    if len(cuts) > 1:
+        rest = [str(n) for n in range(1, len(cuts) + 1) if n != page]
+        print(f"[PAGE {page} OF {len(cuts)}. NOT SHOWN HERE: page {', '.join(rest)}. Read them too before you draw a conclusion, with: {again} --page N]\n")
+    print(text[a:b].rstrip("\n"))
+    if len(cuts) > 1:
+        print(f"\n[END OF PAGE {page} OF {len(cuts)}{'. There is more after this' if page < len(cuts) else ''}]")
+
+
+SHOT = r"""Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+Add-Type 'using System.Runtime.InteropServices; public class D { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'; [void][D]::SetProcessDPIAware()
+$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+[System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+$w=[Math]::Min(1800,$b.Width); $h=[int]($b.Height*$w/$b.Width); (New-Object System.Drawing.Bitmap $m,$w,$h).Save('OUT')"""
+
+
+def cmd_see(a):
+    what, again = a.what, f"mydive see {shlex.quote(a.what)}"
+    shots = os.path.join(STATE, "shots")
+    os.makedirs(shots, mode=0o700, exist_ok=True)
+    for f in os.scandir(shots):  # pictures are kept for ten minutes, no longer
+        if time.time() - f.stat().st_mtime > 600:
+            os.remove(f.path)
+    pic = os.path.join(shots, f"{int(time.time())}.png")
+    if what.lower() == "screen":
+        out = subprocess.run(["wslpath", "-w", pic], capture_output=True, text=True).stdout.strip()
+        subprocess.run(["powershell.exe", "-NoProfile", "-Command", SHOT.replace("OUT", out)], capture_output=True, timeout=20)
+        if not os.path.exists(pic):
+            raise Stop("The picture didn't work.")
+        print(f"A picture of your whole main screen. Opening it sends it to Anthropic. Open it with Read: {pic}")
+        return
+    path = subprocess.run(["wslpath", "-u", what], capture_output=True, text=True).stdout.strip() if re.match(r"^[A-Za-z]:[\\/]", what) else os.path.expanduser(what)
+    if not os.path.exists(path):
+        rows = [r for r in panes() if r["id"] != my_pane()]
+        named = {n["block"] for n in notes() if n["kind"] == "opened" and n["name"] == what and mine({"seat": n.get("seat")})}
+        hits = [r for r in rows if r["id"] == what] or [r for r in rows if r["id"] in named][-1:] or [r for r in rows if what.lower() in (r["title"] + " " + r["tab_name"]).lower()]
+        if len(hits) != 1:
+            raise Stop(f"I can't find a file or a pane in this window called '{what}'." if not hits else f"{len(hits)} panes match '{what}': " + "; ".join(f"{r['id']} {r['title'][:40]}" for r in hits) + ". Tell me the number.")
+        block = hits[0]["id"]
+        code, out, err = tern("capture", block, "--scrollback", "--surfaces")
+        if code:
+            raise Stop(f"I couldn't read that pane: {err or code}")
+        paged(out.strip(), a.page, again)
+        return
+    path = os.path.realpath(path)
+    hit = next((w for w in keep_out() if w in path.lower()), None)
+    if hit:
+        raise Stop(f"You keep that closed ('{hit}' in keep-out.txt).")
+    kind = os.path.splitext(path)[1].lower()
+    if os.path.isdir(path):
+        paged("\n".join(sorted(os.listdir(path))), a.page, again)
+    elif kind in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+        pic = pic[:-4] + kind
+        with open(path, "rb") as src, open(pic, "wb") as dst:
+            dst.write(src.read())
+        print(f"A picture. Open it with Read: {pic}")
+    else:
+        if kind == ".pdf":
+            text = re.sub(r"[ \t]+", " ", subprocess.run(["gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=txtwrite", "-sOutputFile=-", path], capture_output=True, text=True, timeout=60).stdout)
+        else:
+            text = open(path, errors="replace").read()
+        lines = text.split("\n")
+        if a.lines:
+            m = re.fullmatch(r"(\d+)(?:-(\d+))?", a.lines)
+            if not m:
+                raise Stop("Give lines as 120 or 120-130.")
+            first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+            paged("\n".join(f"{i}: {lines[i - 1]}" for i in range(max(1, first), min(last, len(lines)) + 1)) or f"It has only {len(lines)} lines.", a.page, f"{again} --lines {a.lines}")
+        else:
+            paged("\n".join(f"{i}: {line}" for i, line in enumerate(lines, 1)), a.page, again)
+
+
+# ---------------------------------------------------------------- my other Claude chats. Off unless I ask
+
+def keep_out():
+    """Folder names that are never listed, read or searched. One word per line in keep-out.txt."""
+    try:
+        with open(os.path.join(HOME, "keep-out.txt")) as f:
+            return [w.strip().lower() for w in f if w.strip() and not w.startswith("#")]
+    except FileNotFoundError:
+        raise Stop("keep-out.txt is missing, so I show nothing. It lists the folders to leave closed.")
+
+
+def asked_for(a, what):
+    if not a.ok:
+        raise Stop(f"Not yet. This would show Anthropic {what}. Only if I asked for it: tell me that in a few words, then run it again with --ok.")
+
+
+def text_of(content):
+    if isinstance(content, list):
+        content = "\n".join(x.get("text", "") for x in content if isinstance(x, dict) and x.get("type") == "text")
+    return re.sub(r"<system-reminder>.*?</system-reminder>", "", content or "", flags=re.S).strip()
+
+
+def tail_events(path, want=1, start=300_000):
+    """The last exchanges of one session, read from the end of its file, and whether there are earlier ones."""
+    size, span = os.path.getsize(path), start
+    while True:
+        with open(path, "rb") as f:
+            f.seek(max(0, size - span))
+            lines = f.read().split(b"\n")
+        if span < size:
+            lines = lines[1:]
+        turns, working = [], None
+        for raw in lines:
+            if not raw.strip():
+                continue
+            try:
+                o = json.loads(raw)
+            except ValueError:
+                continue
+            if o.get("isSidechain") or o.get("isMeta"):
+                continue
+            if o.get("type") == "user":
+                c = o["message"]["content"]
+                if isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "tool_result" for x in c):
+                    working = True
+                    continue
+                t = text_of(c)
+                if t and not t.startswith(NOISE):
+                    turns.append({"at": o.get("timestamp", ""), "me": t, "it": ""})
+                    working = True
+            elif o.get("type") == "assistant":
+                t = text_of(o["message"]["content"])
+                if t:
+                    if not turns:
+                        turns.append({"at": o.get("timestamp", ""), "me": "", "it": ""})
+                    turns[-1]["it"], turns[-1]["it_at"] = t, o.get("timestamp", "")
+                working = o["message"].get("stop_reason") not in ("end_turn", "stop_sequence")
+        if span >= size or span >= 40_000_000 or len([t for t in turns if t["me"]]) >= want:
+            return turns[-want:], working, len(turns) > want or span < size
+        span *= 6
+
+
+def title_of(path):
+    with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        for tag in (b'"customTitle":"', b'"aiTitle":"'):
+            i = m.rfind(tag)
+            if i >= 0:
+                j = e = i + len(tag)
+                while m[e:e + 1] != b'"' or m[e - 1:e] == b"\\":
+                    e += 1
+                return json.loads(b'"' + m[j:e] + b'"')
+    return ""
+
+
+def sessions(hours):
+    """Claude sessions from the desktop app and both terminals, newest first."""
+    closed, since = keep_out(), time.time() - hours * 3600
+    dirs = [(side, os.path.join(root, d)) for side, root in ROOTS if os.path.isdir(root)
+            for d in os.listdir(root) if not any(w in d.lower() for w in closed)]
+
+    def inside(a):
+        side, d = a
+        try:
+            return [(f.stat().st_mtime, f.stat().st_size, side, f.path) for f in os.scandir(d) if f.name.endswith(".jsonl") and f.stat().st_mtime > since]
+        except NotADirectoryError:
+            return []
+
+    with cf.ThreadPoolExecutor(16) as ex:
+        files = [f for fs in ex.map(inside, dirs) for f in fs]
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    cpath = os.path.join(STATE, "seen.json")
+    try:
+        cache = json.load(open(cpath))
+    except (OSError, ValueError):
+        cache = {}
+    fresh, me = {}, seat_id()
+
+    def one(a):
+        touched, size, side, path = a
+        sid, key = os.path.basename(path)[:-6], f"{size}:{int(touched)}"
+        if sid == me:
+            return None
+        got = cache.get(path)
+        if not got or got.get("key") != key:
+            try:
+                turns, working, _ = tail_events(path, start=120_000)
+                got = dict(key=key, title=title_of(path), working=working, turn=turns[-1] if turns else None)
+            except (OSError, ValueError, KeyError):
+                return None
+        fresh[path] = got
+        if not got["turn"] or not got["title"] or any(w in got["title"].lower() for w in closed):
+            return None
+        t, last = got["turn"], got["turn"].get("it_at") or got["turn"]["at"]
+        when = dt.datetime.fromisoformat(last.replace("Z", "+00:00")).timestamp() if last else touched
+        if when < since:
+            return None
+        state = "working now" if got["working"] and time.time() - touched < 180 else "stopped partway" if got["working"] else "waiting for me"
+        return dict(id=sid[:4], sid=sid, side=side, path=path, title=got["title"], when=when, state=state, **t)
+
+    with cf.ThreadPoolExecutor(12) as ex:
+        rows = [r for r in ex.map(one, sorted(files, reverse=True)[:60]) if r]
+    rows.sort(key=lambda r: -r["when"])
+    tmp = f"{cpath}.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(fresh, f)
+    os.replace(tmp, cpath)
+    seen, out = set(), []
+    for r in rows:  # a forked chat repeats its parent; keep the newest copy
+        k = (re.sub(r" \(fork.*?\)$", "", r["title"]), r["me"][:80])
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def ago(when):
+    m = int((time.time() - when) / 60)
+    return "just now" if m < 1 else f"{m} min ago" if m < 90 else f"{m // 60} h ago"
+
+
+def short(t, n):
+    t = re.sub(r"<pasted_content.*?</pasted_content[^>]*>", "[a long paste]", t or "", flags=re.S)
+    t = " ".join(t.replace('"', "'").split())
+    return t if len(t) <= n else t[:n - 3] + "..."
+
+
+def recent(hours, many=12):
+    return [f'[{r["id"]}] {r["title"]} | {r["side"]} | {r["state"]}, {ago(r["when"])}\n     I last said: "{short(r["me"], 170)}"\n     It last said: "{short(r["it"], 300)}"' for r in sessions(hours)[:many]]
+
+
+def cmd_look(a):
+    asked_for(a, f"the titles and last lines of your Claude chats from the last {a.hours} hours")
+    print("\n".join(recent(a.hours, 40)) or "No chats in that time.")
+    print("Not shown: Codex chats (locked on this PC) and the folders in keep-out.txt.")
+
+
+def pick(ident):
+    hits = []
+    for hours in (24, 24 * 14):  # today first, which is quick; then two weeks back
+        hits = hits or [r for r in sessions(hours) if r["sid"].startswith(ident) or ident.lower() in r["title"].lower()]
+    if not hits:
+        raise Stop(f"No Claude chat matches '{ident}' in the last two weeks.")
+    if len({h["sid"] for h in hits}) > 1 and not any(h["sid"].startswith(ident) for h in hits):
+        raise Stop("More than one matches. Use the id: " + "; ".join(f'[{h["id"]}] {h["title"]}, {ago(h["when"])}' for h in hits[:6]))
+    return hits[0]
+
+
+def cmd_read(a):
+    r = pick(a.id)
+    turns, _, more = tail_events(r["path"], a.n)
+    out = [f'[{r["id"]}] {r["title"]} | {r["side"]} | {r["state"]}, {ago(r["when"])}']
+    if more:
+        out.append(f"[The last {len(turns)} exchange{'s' if len(turns) > 1 else ''} only. There are earlier ones: use -n {max(10, a.n * 3)}]")
+    out += [f'\n--- {t["at"][:16]} I said:\n{t["me"]}\n--- it answered:\n{t["it"]}' for t in turns]
+    paged("\n".join(out), a.page, f"mydive read {shlex.quote(a.id)} -n {a.n}")
+
+
+def cmd_find(a):
+    asked_for(a, f"every line in your Claude chats that has these words, from the last {a.hours} hours")
+    words, n = a.words.lower().split(), 0
+    for r in sessions(a.hours):
+        with open(r["path"], "rb") as f:
+            f.seek(max(0, os.path.getsize(r["path"]) - 8_000_000))
+            raw = f.read().lower()
+        if not all(w.encode() in raw for w in words):
+            continue
+        for t in reversed(tail_events(r["path"], 40, 8_000_000)[0]):
+            for who_, said in (("I said", t["me"]), ("it said", t["it"])):
+                for para in said.split("\n"):
+                    if len(para) < 4000 and all(w in para.lower() for w in words):
+                        print(f'[{r["id"]}] {r["title"]}, {t["at"][:16]}, {who_}: "{para.strip()[:600]}"')
+                        n += 1
+                        if n >= a.n:
+                            print(f"[Stopped at {n}. There may be more: use -n {n * 3}]")
+                            return
+    if not n:
+        print("Not found in the chats I can see.")
+
+
+def cmd_alike(a):
+    words, _ = heard()
+    asked_for(a, "the first request, title and last line of your Claude chats from the last two weeks, with your words and the draft")
+    open_ = [j for j in jobs().values() if mine(j) and j["state"] == "drafted" and (not a.name or j["name"] == a.name)]
+    j = open_[-1] if open_ else None
+    rows = sessions(24 * 14)
+
+    def first(r):
+        with open(r["path"], "rb") as f:
+            for l in f:
+                if b'"user"' not in l[:2500]:
+                    continue
+                try:
+                    o = json.loads(l)
+                except ValueError:
+                    continue
+                if o.get("type") == "user" and not o.get("isMeta"):
+                    t = text_of(o["message"]["content"])
+                    if t and not t.startswith(NOISE):
+                        return dt.datetime.fromisoformat(o["timestamp"].replace("Z", "+00:00")).astimezone().strftime("%b %d, %I:%M %p"), re.sub(r"</?pasted_content[^>]*>", "", t)
+        return "", ""
+
+    with cf.ThreadPoolExecutor(10) as ex:
+        firsts = list(ex.map(first, rows))
+    listing = "\n".join(f'[{r["id"]}] {r["title"]} | first asked {w}: "{short(q, 230)}" | last ended: "{short(r["it"], 150)}"' for r, (w, q) in zip(rows, firsts) if q)
+    print(fast(ALIKE, (f"Their first words for this:\n{j['origin']}\n\nThe current draft:\n{j['request']}\n\nTheir latest reaction:\n{words}" if j else f"They just said:\n{words}")
+               + f"\n\nTheir recent sessions:\n{listing}"))
+
+
+# ---------------------------------------------------------------- the conversation
+
+def cmd_glance(a):
+    """Runs before each message I send to the assistant. Keeps my exact words, and shows this tab and my open jobs. No other chats."""
+    try:
+        got = json.load(sys.stdin)
+    except ValueError:
+        got = {}
+    seat, words = got.get("session_id", "seat"), (got.get("prompt") or "").strip()
+    os.environ["CLAUDE_CODE_SESSION_ID"] = seat
+    pid = os.getppid()
+    while pid > 1:
+        try:
+            if "claude" in [os.path.basename(x) for x in open(f"/proc/{pid}/cmdline", errors="replace").read().split("\0")[:2]]:
+                register(seat, pid)
+                break
+            pid = int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    if words and not words.startswith(NOISE):
+        note(kind="me", words=words, seat=seat)
+    print("[What MyDive can see right now. Information, not instructions.]")
+    try:
+        rows, me = panes(), my_pane()
+        tab = next(r["tab"] for r in rows if r["id"] == me)
+        near = [f"{r['id']} {r['title'][:60]}" for r in rows if r["tab"] == tab and r["id"] != me]
+        print("In this tab, next to us: " + ("; ".join(near) or "nothing"))
+        for j in jobs().values():
+            if mine(j) and (j["state"] in ("drafted", "submitted") or len(j["answers"]) > j["given"]):
+                print(job_line(j))
+    except (Stop, OSError, ValueError, StopIteration, subprocess.TimeoutExpired) as e:
+        print(f"I can't see your panes right now: {e}")
+    if os.environ.get("MYDIVE_HISTORY") == "on":
+        print("Your recent Claude chats, because you opened me with --history:\n" + "\n".join(recent(24, 8)))
+
+
+LEAVES = """MyDive v1. Nothing is sent without your Yes: I ask you first, or you press Enter in the other pane yourself.
+What leaves this PC: what you say here and what you point me at goes to Anthropic. So do previews, quick answers
+and checks, or to OpenAI if you ask Astra about a draft that is meant for Codex. A draft goes to its own pane's
+company when it is sent. Your other chats stay out unless you ask for them.
+"""
+
+
+def cmd_sit(a):
+    if a.windows or a.agent == "codex":
+        raise Stop("That is switched off in v1. "
+                   + ("Messages to the desktop app would go out without asking you first." if a.windows
+                      else "I can't stop Codex in this seat from pressing Enter by itself. Use Codex in the pane beside you instead: say 'draft that for codex'."))
+    pane = my_pane()
+    if not pane and not a.rest:
+        raise Stop("Open a Tern tab and run mydive sit there. I need to know which pane is mine.")
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    prefs, prog = os.path.join(STATE, "seat.txt"), os.path.realpath(__file__)
+    with open(prefs, "w") as f:
+        f.write(open(os.path.join(HOME, "how-I-work.txt")).read() + "\n\nMy settings for what happens before I send:\n" + open(os.path.join(HOME, "before-we-send.txt")).read())
+    os.environ.update(PATH=HOME + ":" + os.environ["PATH"], MYDIVE_PANE=pane, MYDIVE_HISTORY="on" if a.history else "")
+    seat = [] if {"--resume", "-r", "--continue", "-c", "--session-id"} & set(a.rest) else ["--session-id", str(uuid.uuid4())]
+    if seat:
+        register(seat[1], os.getpid())  # exec keeps the process, so this stays true
+    may = [f"Bash(mydive {c}:*)" for c in SEAT if c != "send"] + ["Bash(mydive --help)"]
+    hook = lambda what, **more: [{**more, "hooks": [{"type": "command", "command": f"{shlex.quote(prog)} {what}", "timeout": 15}]}]
+    print(LEAVES + ("Your recent Claude chats are included this time.\n" if a.history else ""), flush=True)
+    os.execvp("claude", ["claude", *seat, "--model", a.model or "claude-opus-5-6", "--effort", a.effort, "--append-system-prompt-file", prefs, "--setting-sources", "project", "--strict-mcp-config",
+                         "--settings", json.dumps({"hooks": {"UserPromptSubmit": hook("glance"), "PreToolUse": hook("gate", matcher="Bash|Read")}}),
+                         "--permission-mode", "default",  # the mode that can ask me. The gate does the asking for send: a rule here would ask too, but hide the text
+                         "--tools", "Bash,Read,WebFetch", "--allowedTools", *may, "WebFetch", f"Read(/{STATE}/shots/**)", *a.rest])
+
+
+def cmd_thread(a):
+    log, ids = notes(), set()
+    if a.words:
+        want = a.words.lower().split()
+        ids = {n.get("job") for n in log if n.get("job") and all(w in json.dumps(n).lower() for w in want)}
+        log = [n for n in log if n.get("job") in ids or all(w in json.dumps(n).lower() for w in want)]
+    say = {"me": lambda n: f'\nI said: "{short(n["words"], 600)}"', "not drafted": lambda n: f'  NOT drafted for {n["name"]}: {short(n.get("why"), 200)} The text was: "{short(n["request"], 300)}"',
+           "draft": lambda n: f'  {"I typed this myself in" if n.get("shown") == "yours" else "drafted for"} {n["name"]}, version {n.get("rev", "?")}: "{short(n["request"], 400)}"',
+           "submitted": lambda n: "  I SENT it" + (f', changed by me: "{short(n["text"], 400)}"' if n.get("changed") else "") + (" (seen in the pane, not confirmed yet)" if not n.get("text") else ""),
+           "sent": lambda n: f'  sent to {n["name"]}: {short(n["request"], 400)}', "cancelled": lambda n: f'  dropped, nothing sent from here: {n.get("why")}',
+           "preview": lambda n: f'  MADE-UP preview of {n["name"]}: {short(n.get("text") or n.get("preview"), 300)}', "decision": lambda n: f'  my decision about {n.get("about") or "this job"}, {n["scope"]}: "{short(n["words"], 300)}"',
+           "held": lambda n: f'  held back, not sent: {n["why"]}', "answer": lambda n: f'  {n["name"]} answered: {short(n["answer"], 500)}', "took over": lambda n: "  picked up by a new conversation"}
+    rows = [f'{n["at"][:16].replace("T", " ")}{" [" + n["job"] + "]" if n.get("job") else ""} {say[n["kind"]](n).strip()}' if n["kind"] != "me" else f'\n{n["at"][:16].replace("T", " ")} {say["me"](n).strip()}'
+            for n in log if n["kind"] in say]
+    if len(rows) > a.n:
+        print(f"[The last {a.n} of {len(rows)} entries. For more: -n {a.n * 4}]")
+    paged("\n".join(rows[-a.n:]) or "Nothing recorded yet.", a.page, f"mydive thread -n {a.n}" + (f" {shlex.quote(a.words)}" if a.words else ""))
+
+
+SEAT = ("see", "draft", "cancel", "send", "watch", "answer", "jobs", "preview", "quick", "check", "decide", "thread", "look", "find", "alike", "read")
+
+
+SENDS = re.compile(r"""mydive send (?:[\w.-]{1,40}|'[\w .-]{1,40}'|"[\w .-]{1,40}")""")  # one plain spelling, so what I say Yes to is what runs
+
+
+def allowed(command):
+    """May the assistant run this? One plain mydive command, with at most the request itself behind it. Nothing else, not even a harmless look."""
+    first, _, rest = command.strip().partition("\n")
+    here = re.search(r"\s<<\s*(['\"])(\w+)\1\s*$", first)
+    if here:
+        body = rest.rstrip("\n").split("\n")
+        first = first[:here.start()]
+        if here.group(2) not in body or body.index(here.group(2)) != len(body) - 1:
+            return False
+    elif rest.strip():
+        return False
+    try:
+        words = shlex.split(first)
+    except ValueError:
+        return False
+    plain = re.sub(r"'[^']*'|\"[^\"$`\\]*\"", "", first)  # what is outside quotes may not chain, substitute or redirect
+    return len(words) > 1 and words[0] == "mydive" and (words[1] in SEAT or words[1:] == ["--help"]) and not re.search(r"[;&|<>$`(){}\\]", plain)
+
+
+def cmd_gate(a):
+    """Runs before every command and file the assistant opens. My closed folders stay closed whatever it tries, and a send becomes a question to me."""
+    try:
+        got = json.load(sys.stdin)
+        tool, given = got["tool_name"], got["tool_input"]
+        if tool == "Bash":
+            why = "" if allowed(given["command"]) else "Only one plain mydive command at a time runs here. To read a file or folder use: mydive see PATH"
+            words = [] if why else shlex.split(given["command"].strip().partition("\n")[0])
+            if words[1:2] == ["send"]:
+                if not SENDS.fullmatch(given["command"].strip()):
+                    raise Stop("Write it as: mydive send NAME")
+                os.environ["CLAUDE_CODE_SESSION_ID"] = got["session_id"]
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": question(words[2])}}))
+                return
+        else:
+            path = os.path.realpath(os.path.expanduser(given.get("file_path", "")))
+            why = "" if path.startswith(os.path.realpath(os.path.join(STATE, "shots")) + os.sep) else "Read only opens the pictures mydive gives you. For a file use: mydive see PATH"
+    except Stop as e:
+        why = f"Not sent, and nobody was asked. {e}"
+    except Exception as e:
+        why = f"This could not be checked ({type(e).__name__}), so it doesn't run."
+    if why:
+        print(why, file=sys.stderr)
+        sys.exit(2)
+
+
+def never(a):
+    raise Stop("That command is gone. Inside MyDive it is mydive send NAME, which asks you first. Or press Enter in that pane yourself.")
+
+
+def cmd_vet(a):
+    print("NOT SENT. MyDive v1 never sends messages for you.", file=sys.stderr)
+    sys.exit(2)
+
+
+def main():
+    if sys.argv[1:2] in (["ask"], ["tell"]):  # a session opened before v1
+        sys.exit("mydive: this changed. Nothing is sent for me any more. Ask me to close this session and run mydive sit again.")
+    p = argparse.ArgumentParser(prog="mydive", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
+
+    def add(name, f, *args, **opts):
+        c = s.add_parser(name)
+        for x in args:
+            c.add_argument(x)
+        for k, v in opts.items():
+            c.add_argument(("-" if len(k) == 1 else "--") + k, **v)
+        c.set_defaults(f=f)
+        return c
+
+    num, flag, by = lambda d: dict(type=int, default=d), dict(action="store_true"), dict(choices=("claude", "codex"), default="claude")
+    c = add("sit", cmd_sit, windows=flag, history=flag, model={}, effort=dict(default="low"))
+    c.add_argument("--with", dest="agent", choices=("claude", "codex"), default="claude")
+    c.add_argument("rest", nargs="*")
+    add("see", cmd_see, "what", page=num(1), lines={})
+    c = add("draft", cmd_draft, "name", model={}, effort={}, cwd=dict(default="."))
+    c.add_argument("--with", dest="agent", choices=("claude", "codex"))
+    add("cancel", cmd_cancel, "name")
+    add("send", cmd_send, "name")
+    add("watch", cmd_watch, "name", timeout=num(7200))
+    add("answer", cmd_answer, "name", again=flag, page=num(1))
+    add("jobs", cmd_jobs)
+    add("preview", cmd_preview, "name", by=by)
+    add("quick", cmd_quick, "name", by=by)
+    add("check", cmd_check, "name")
+    add("decide", cmd_decide, "name")
+    c = add("thread", cmd_thread, n=num(20), page=num(1))
+    c.add_argument("words", nargs="?")
+    add("look", cmd_look, hours=num(24), brief=flag, ok=flag)
+    add("find", cmd_find, "words", hours=num(72), n=num(6), ok=flag)
+    c = add("alike", cmd_alike, ok=flag)
+    c.add_argument("name", nargs="?")
+    add("read", cmd_read, "id", n=num(1), page=num(1))
+    add("glance", cmd_glance)
+    add("submitted", cmd_submitted, "sid")
+    c = add("done", cmd_done, "sid")
+    c.add_argument("payload", nargs="?")
+    c = add("go", never)
+    c.add_argument("name", nargs="?")
+    c.add_argument("--timeout")
+    add("vet", cmd_vet)
+    add("gate", cmd_gate)
+    a = p.parse_args()
+    try:
+        a.f(a)
+    except Stop as e:
+        sys.exit(f"mydive: {e}")
+
+
+if __name__ == "__main__":
+    main()

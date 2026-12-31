@@ -1,0 +1,319 @@
+USING MYDIVE
+Written December 30, 2026 for build e14358c2. For you. Nothing here needs code, only a few lines to
+paste when something went wrong.
+
+  MyDive is a Claude you talk to, called the assistant here, with a program that does its typing. It
+  writes a draft into the box of another Claude or Codex session, called a helper, where you can see
+  it and change it. Then it asks you: send this, Yes or No? That is "the question". Nothing should
+  go out before your Yes, but no record shows that working for real yet (K2). The phrases below are
+  examples, so talk as you would.
+  It works in one Tern window, in Ubuntu. Not with desktop apps or a browser.
+  A number like K1 is a problem in 5 Known problems.txt.
+
+BACK AFTER A BREAK, OR NEW TO IT
+  1. In a Tern tab, type tauto status. If it says ON, type tauto off. While it's on, it can say Yes
+     for you (K1). Leave it off until you've closed MyDive and its helpers. It covers all your
+     Claude and Codex sessions, so the others will ask you more until then.
+  2. Click New in Tern's bottom bar. A new conversation has your current instructions. An old one
+     keeps the ones it started with. If Claude asks whether you trust the folder, don't just press
+     Enter: "No, exit" may be selected, and that closes it. Move to the Yes.
+  3. Say "what did we do last time", and "what's still open". If an older MyDive is still open, in
+     another window or one you typed yourself, its jobs are left out. Ask it there.
+  4. Test the question. Say "draft for claude, haiku, low effort: what's 17 times 23. skip the
+     preview".
+       When it asks, choose No first. That is the real test. Nothing should happen in that pane.
+       Then say "ask me again" and choose Yes. It should go out once, and 391 should come back.
+     Did it go out without your Yes? Press Esc in that pane and close MyDive. The next draft would
+     go out too, so don't use it until it's fixed. Show a Claude that isn't MyDive this page and
+     3 Changing MyDive safely.txt, and tell it what you saw.
+     Did no question come? Don't press Enter yet. Look under NO QUESTION CAME UP.
+
+THE CARD
+  Read           "read /home/.../notes.txt, what do I need to decide"     give the full path
+  Draft          "draft that for codex"      it appears in a pane beside you, not sent
+  See the end    "show me the end first"     a made-up version of the result
+  Change it      No to the question, then "shorter". Or edit the draft in its pane
+  Send           Yes to the question. Or press Enter in that pane, once the whole draft is in
+  Not now        No. The draft stays, and Enter in that pane still sends it
+  Drop it        "drop that draft". Then look in its pane. Words left (K35)? Delete them there. Is
+                 it working? Then it had gone out: press Esc there. Careful: "leave it" drops the
+                 draft too. To keep it, choose No
+  Later          "draft that for codex, but leave it unsent", all in one message. No question comes
+  The answer     comes back to you here. Keep talking meanwhile
+  Stop a helper  press Esc in its pane. MyDive can't do that for you
+
+WHEN THE QUESTION COMES UP
+  It starts like this, and then shows your draft:
+      Send this to depot? It runs Claude, so it goes to Anthropic.
+  1. Stop typing. In an ordinary Claude Code question saved from this PC, Yes was already selected,
+     so one stray Enter sends (K26), and typing a 1 may too. To say No, press Esc, or move to No
+     with the arrow keys and press Enter.
+     Pressed Enter by mistake? Then it went out. Go to the helper's pane, and press Esc there.
+  2. Check the name of the pane, and the company. Anthropic has seen the draft already, even if you
+     say No, because the assistant that wrote it is Claude.
+  3. Read the draft. You get 450 characters at most, and about ten lines. Is it that long? Then take
+     it that the end is cut off, and read the draft in its pane (K38). No draft shown at all? Choose
+     No (K4).
+  4. Read it as permission for everything it asks. A Claude helper usually starts working without
+     asking you again (K45). To make it ask, press Shift+Tab once in its pane before your Yes, so
+     that "auto mode on" goes away.
+  5. Take only the plain Yes or the plain No. If it offers "switch to auto mode", it isn't MyDive's
+     question. Choose No.
+  Not sure, or busy? Choose No. The draft stays. Say "ask me again" when you're ready.
+  Yes presses Enter once. If words it can see in that pane changed after the question came up,
+  MyDive says so and sends nothing. Keep your hands off that pane until it's done. Changed spacing
+  isn't always noticed (K6), and what you type at that very moment goes along (K31).
+  Sometimes the question adds: "Its pane shows only the end, so I could check only that part." Then
+  choose No, make that pane bigger, and say "ask me again" (K5).
+
+STARTING IT
+  New       The button in Tern's bottom bar. Starts a fresh conversation beside your pane. If one is
+            open in this window, it asks first and then closes that one. One in another window stays
+            open and keeps its drafts. Words you typed to it but didn't send are lost.
+  MyDive    The button next to it. Shows the one you have, or opens it again. Click once more and it
+            moves to its own tab. If it was opened in another Tern window, it only tells you so.
+  Go back   "MyDive: Go back" in Tern's command palette. Opens the one you had before New. Say
+            something to it first, or another open MyDive can take its drafts (K19). Opening one
+            again was never tried for real.
+  The buttons start it in ~/mydive/desk, not where you're working. So give full paths. Windows paths
+  work for reading. To have a helper work in a folder, say "with --cwd /mnt/c/..." or /home/...
+  You can also type mydive sit in a Tern tab, in the folder you're working in. Then short file names
+  work. Never do that in your home folder, because your own settings load there too (K1). And keep
+  tauto off however you start it. The buttons never touch a MyDive you started that way.
+  You can close MyDive's pane while a helper works, but not its tab, because the helper is in there
+  too. The answer is kept, and a new MyDive can bring it.
+  An unsent draft is gone from the box when its pane closes. MyDive still has the text it typed.
+
+ONE JOB, START TO END
+  Two real test runs, shortened: E1 and E3 in review/v1-evidence.txt. The document was made up, and
+  a script played you. That build couldn't ask or press Enter. The lines marked TODAY are what
+  should happen there now. Nobody has seen those yet. The short file name worked because MyDive was
+  started in that folder. After a button, give the full path.
+  You    read depot-notes.txt for me. what do i need to decide
+  It     You need to decide whether to drop Harbor Street and take Mill Lane.
+         (It read all three pages. A correction on line 168, about what the floor can carry, turns
+         around the advice on line 5.)
+  You    draft this for claude, haiku, low effort: read depot-notes.txt and say which site to take
+         and why. show me the end first
+         (A helper called depot opens beside you, with the draft in its box. Then comes the preview.
+         It starts with "Made up:" and has the invented parts in [square brackets].)
+  TODAY  (The question comes up. You want something shorter, so you choose No. The draft stays.)
+  You    one sentence only, with the line number that decides it
+  TODAY  (The new version goes in the box, and you are asked again:)
+         Send this to depot? It runs Claude, so it goes to Anthropic.
+
+         Read depot-notes.txt in this folder, all of it, including any corrections near the end.
+         Tell me which site to take and why.
+
+         Answer in one sentence only, with the line number that decides it. Don't change any files.
+         (You choose Yes, and go on talking to it while depot works. A little later, by itself:)
+  It     Depot's answer is in: "Take Mill Lane, because line 168 decides it" ...
+         The preview had the right shape but guessed rent as the reason; it's really the floor.
+
+YOUR OWN EDIT IN A PANE
+  You can change a draft right in its pane, once MyDive says it is in the box. What you type there
+  while it changes or drops the draft is lost (K37). After that it won't write over your change.
+    To send yours      Say "ask me again". The question should show your version. Old words there?
+                       Choose No, make that pane bigger, and say "ask me again". A Yes would send
+                       yours unseen (K5). Don't paste: you'd see only [Pasted text] (K38).
+    If it won't ask    Read the reason it gives first, see NO QUESTION CAME UP. If it's only that
+                       you changed or added a lot, press Enter there yourself. MyDive may then say
+                       it was "dropped (you sent something else instead)". That is wrong. The answer
+                       comes with your next message, so don't have it drafted again (K29).
+    To have it redone  Say "read my version and show me all of it here". Is part missing? Make that
+                       pane bigger and say it again, because MyDive keeps no copy. Then delete the
+                       text from the box, and say what should change.
+    If that gets stuck You see the new draft in the box, but no question comes, or it says there is
+                       no open draft (K36). If it's right, press Enter there yourself, and ask
+                       "anything new?" later. If not, delete it from the box and say once more what
+                       should change.
+  Previews, quick answers and checks don't see your change (K9).
+
+WHAT YOU CAN SAY
+  Previews and quick answers are made by Claude, unless you ask for Astra, the OpenAI model that
+  Codex uses. Astra only gets drafts that are for Codex (K25).
+  "read that"                  A file, folder, PDF, picture or link, a pane in this window, or one
+                               of your 60 newest Claude chats of the last two weeks, by its title.
+                               Not Word or Excel: save those as PDF. When it matters, ask for the
+                               line number, or for a PDF the exact words, and look.
+  "look at my screen"          One picture of your main screen. It goes to Anthropic. Never tried
+                               for real.
+  "draft that for codex"       A new Codex session uses your own default. START HERE.txt gives that
+                               as Astra at max effort. Add "low effort" when that's enough.
+  "put it in the pane called   Uses a session that's already open. MyDive sees names and numbers,
+  NAME"                        not left and right. If it didn't open that one, tell it when the
+                               answer is in.
+  "show me the end first"      A made-up result, marked "Made up". If the question comes first,
+                               choose No, and say "ask me again" once you've seen it (K22).
+  "give me a quick answer"     The same draft answered now, from memory. Treat it as a guess.
+  "what in there isn't mine?"  A second Claude compares the draft with your last few messages. Good
+                               when it finds something. If it doesn't, read the draft yourself
+                               (K11).
+  "give me a few versions"     Different results you might be after, so you can point at one.
+  "ask me one question"        About what you mean, before it drafts.
+  "have I asked this before?"  Looks at the first request in each of your 60 newest Claude chats of
+                               the last two weeks. A miss proves nothing (K32). It shows Anthropic
+                               parts of those chats.
+  "go with the slower one,     Saves that whole message, word for word, as your decision for that
+  keep that as my decision"    one job. So say the decision itself in it.
+
+WHEN SOMETHING LOOKS WRONG
+  The quoted lines are the program's. MyDive may tell you the same in its own words.
+  SOMETHING WENT OUT THAT YOU DIDN'T APPROVE
+    Press Esc in that pane, and look at what it already did. Then find out who said Yes. Paste these
+    two in a terminal. Every line they show has the date and time at its start:
+      grep '"pressed"' ~/mydive/state/thread.jsonl
+      grep 'mydive send' ~/.local/state/tauto-log.txt
+    The first shows every Enter MyDive pressed, the second every send that tauto approved.
+      In both, within seconds      tauto said Yes for you (K1). Type tauto off.
+      Only in the first            You did, perhaps with a stray Enter (K26). Or another program did
+                                   (K30). Or you had said No, and the assistant used that old
+                                   question through a hole in its guard (K18, K34).
+      Only in the second           MyDive refused, so it was sent some other way.
+      In neither                   Someone pressed Enter in that pane: you, another program, or the
+                                   assistant through a hole in its guard (K34).
+    Not you, or you can't tell? Click New, and do the 17 times 23 test before any other draft.
+  NO QUESTION CAME UP
+    Say "ask me again". Read the reason it gives before you press Enter there yourself.
+    "That draft never arrived whole in NAME, so it has to be drafted again first." Enter could send
+    half of it, or words that don't belong in it.
+    "NAME is asking you something first" means an Enter there would answer that.
+    After a No, MyDive leaves the same words alone until you ask.
+  IT SAYS THERE IS NO DRAFT
+    "There is no open draft called 'NAME'." Look in its pane. If it went out, Esc there stops it.
+    Is it still in the box, whole and right? It's stuck (K36). Press Enter there yourself, and ask
+    "anything new?" later. If it's wrong, delete it from the box and say again what you want.
+  THE DRAFT VANISHED
+    "NAME was dropped (its box was emptied). Nothing to bring back." Look in that pane first. With
+    Codex, and in a pane you opened yourself, MyDive can say this about a draft that did go out
+    (K29). Then don't draft it again, or it runs twice. If it never went out, say "draft it again".
+    MyDive has the text it typed, not your edits.
+  THE ANSWER NEVER CAME, OR ONLY SAYS "I'VE STARTED"
+    A helper's first reply counts as its answer (K7). Say "look at NAME's pane" for what came later.
+    MyDive may not tell you when the rest is done. Give that helper nothing new until then, or the
+    rest can come in as the answer to your new request.
+    "NAME: stopped. It is idle and there is no answer." Look in its pane.
+    "NAME: needs you. It is asking ..." Answer it there, then say "keep watching NAME".
+    "NAME: failed. Its session is closed and it never answered." Look in its pane first, because
+    MyDive can be wrong (K48). If it is closed, say "draft it again in a new pane".
+    "NAME: no answer after 120 minutes." It stopped waiting, two hours after the draft went in. The
+    next words say how it stands: Working, or Waiting for you if it was never sent. Say "keep
+    watching NAME", or ask "anything new?" later (K43).
+    Only the start of a long answer? Say "read me the other pages" (K8).
+  A PREVIEW KEEPS SHOWING AN ERROR
+    "The fast model could not run (TimeoutExpired)." Say "draft it again, same words, and preview
+    that" (K10).
+  IT BELONGS TO ANOTHER CONVERSATION
+    "'NAME' belongs to another conversation that is still open." Go to that MyDive. Or close it, and
+    ask again here. If you just used /clear, it means the one you cleared: click New (K41). If you
+    had typed mydive sit yourself, close that pane too, because New doesn't.
+  IT SAYS A HARMLESS FILE IS CLOSED
+    "You keep that closed ('trial' in keep-out.txt)." The word counts anywhere in the path, folders
+    too, so industrial-notes.txt is closed as well (K13). Rename it, or paste the part you need.
+    Taking the word out of ~/mydive/keep-out.txt also works, but it opens everything else it
+    covered.
+  IT CAN'T SEE YOUR WINDOW
+    "Tern is showing me a window without my own pane in it (N panes seen). I won't guess which
+    window is yours." Click New in the window you're working in. Drafts in the other window stay
+    there. Press Enter there yourself, or have them drafted again here and read them to the end.
+  IT HANGS ON ANOTHER CHAT, OR OPENS THE WRONG ONE
+    Press Esc if it hangs (K16). For the right chat, use more of its title (K15).
+
+WHAT IS GUARANTEED, AND WHAT IS ONLY ATTEMPTED
+  Can something go out without your Yes? It shouldn't, but MyDive can't rule it out. Claude Code
+  does the asking, and MyDive never sees who answered. It can happen if tauto is on (K1), with a
+  stray Enter (K26), through a hole in the assistant's guard (K34), or by another program (K30).
+  HELD BY THE PROGRAM. The code refuses, unless the assistant slips a command past its guard. Then
+  it could press Enter, type in a pane or open a closed file, and only Claude Code's own rules are
+  left (K34). For this build all this was only checked with pretend panes.
+    - It types only where it finds Claude or Codex, by exact name or number. Not while that one is
+      busy, holds text of yours, or asks something it recognises. It looks before it types, not
+      while it types (K31). Don't suspend one with Ctrl+Z: the draft could land in your shell (K39).
+    - It presses Enter once per question, and not if words it can see changed after you were asked.
+      In a pane that shows only the end, it misses a change higher up (K5).
+    - Another open MyDive can't change, cancel or send your draft, except after you reopened one and
+      haven't spoken yet (K19). It can read it (K3). Any other program that runs commands can do all
+      of that (K30).
+    - It doesn't open a file with a closed word in its path, or find a chat with one in its title.
+      It can still show a pane, or open such a chat by its file (K14, K46).
+  ASKED OF THE ASSISTANT. It's in its instructions, and it usually does it. Nothing makes it. If it
+  forgets to ask you, the draft just stays in its box.
+    - Asking you after every draft, and saying what it added to your words.
+    - Keeping your conditions, reading every page, and giving you the exact line.
+    - Bringing you the answer when it's in.
+    - Looking at your screen or your other chats only when you ask (K14).
+    - Keeping passwords and private messages out of drafts.
+  HELD BY SOMETHING ELSE. MyDive can't tell whether it works.
+    - Claude Code shows the question, waits for you, and stops at a No.
+    - What a helper opens, runs or changes is up to its own Claude or Codex settings, and to your
+      privacy guard.
+  So don't count on MyDive to know that it was you who said Yes, to keep a helper out of private
+  files, or to have read every page. And a preview is a guess.
+
+WHAT LEAVES THIS PC, AND WHAT STAYS ON IT
+  To Anthropic   What you say to MyDive, and everything it reads for you. With every message, the
+                 names of the panes in its tab and your open jobs. Every draft, also one for Codex
+                 that you never send, because the assistant is Claude. Codex's answers, once it
+                 brings them to you. What you type by hand into a helper it opened, and the reply,
+                 once MyDive looks at them (K33). how-I-work.txt and before-we-send.txt, at each
+                 start. Parts of your other Claude chats, if you ask, or if it opens one unasked
+                 (K14). And whatever a Claude helper opens itself.
+  To OpenAI      A draft for Codex when it's sent, or earlier if Astra makes a preview or a quick
+                 answer of it. Then Astra may read files here too (K25). And whatever a Codex helper
+                 opens itself.
+  To a website   The address of any page MyDive opens. It doesn't ask first (K24).
+  On this PC     ~/mydive/state/ keeps your words to MyDive, the drafts, what was sent, the answers,
+                 previews and decisions. Also what you type by hand into a helper it opened, the
+                 last exchange of up to 60 recent Claude chats once it has looked for one (K27), and
+                 pictures. Those go when it reads something at least ten minutes later (K17).
+  Closed words   keep-out.txt goes by names. It doesn't see what a pane, picture or web page shows,
+                 and it doesn't bind the helpers. In a draft it only catches a name inside something
+                 that looks like a full path. "my trial folder" gets through (K12).
+
+MAKING IT FORGET YOU
+  Deleting state/ isn't enough (K21). Close MyDive and its helpers. Then ask a Claude that isn't
+  MyDive: "read MAKING IT FORGET YOU in ~/mydive/docs/1 Using MyDive.txt, and list the exact files.
+  Delete nothing." Read the list, and only then name the files it should delete. There is no undo.
+  If you'll use MyDive again, keep keep-out.txt: it holds your closed words. Your words are in:
+    ~/mydive/state/                       the record, pictures, and pieces of recent Claude chats
+    ~/mydive/rollback/                    before-v1/ has an older record, thread.jsonl.copy. All
+                                          three folders have older copies of your files
+    ~/mydive/                             the saved chat that starts with 2026-12-30, What to
+                                          build.txt, how-I-work.txt, where-to-look.txt, keep-out.txt
+    ~/mydive/review/ and ~/mydive/docs/   requests in your voice, and files that quote you
+    ~/.local/state/tauto-log.txt          the start of each command that tauto approved
+    ~/.claude/history.jsonl               what you typed to Claude in a terminal here
+    ~/.claude/projects/ and ~/.codex/     your conversations with Claude and with Codex in Ubuntu.
+                                          Claude's on the Windows side are in the same folder of
+                                          your Windows account. All hold your other chats too, so
+                                          pick files, not the folder
+  What went to Anthropic or OpenAI is with them.
+
+YOUR FILES, IN ~/mydive
+  how-I-work.txt       How the assistant should treat you. Click New after a change.
+  before-we-send.txt   When it shows previews and checks. Click New after a change. The line "ask to
+                       send" is only a note to the assistant. It doesn't switch the question off.
+  keep-out.txt         The closed words. A change counts at once.
+  where-to-look.txt    Your own sources, one per line. The assistant points helpers at them.
+  In docs/, next to this one: 2 How MyDive came to be.txt has the reasons. 3 Changing MyDive
+  safely.txt is for whoever changes it. 4 Promises and proof.txt says what was tested. 5 Known
+  problems.txt lists what's wrong.
+
+WHERE START HERE.txt IS OUT OF DATE
+  - "MyDive can't send without your Yes" is too strong (line 23). See above.
+  - Asking you every time is an instruction to the assistant, not a guarantee (line 16).
+  - "Leave it" can leave the draft in the box (line 19, K35).
+  - Another open conversation can read your drafts. Line 24 says it can't.
+  - Every draft goes to Anthropic, and so do Codex's answers and pane names. Websites see the pages
+    it opens. And it can open your other chats without being asked (lines 28-31).
+  - Deleting state/ doesn't forget everything (line 48).
+  - CHECK IT fails on one outdated check, and opens a private copy of your record (line 50, K23).
+    python3 ~/mydive/review/send-checks.txt is safe, and should end with "24 passed, 0 to review."
+    It uses pretend panes, so it doesn't show that Claude Code really asks.
+  - PROOF is about an older build that couldn't press Enter (line 51, K2).
+  - GO BACK isn't the Go back button. It returns to a version that could send after anything you
+    said, and run twice it overwrites what you had saved (line 52, K20).
+
+DOES THIS GUIDE STILL FIT?
+  sha256sum ~/mydive/mydive should start with e14358c2. If it doesn't, the program changed after
+  this was written. Then do the 17 times 23 test again before you trust it.
