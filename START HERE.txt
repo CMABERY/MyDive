@@ -4,7 +4,10 @@ December 30, 2026. This file says what is true now. "What to build.txt" is the s
 START
   In a Tern tab, in the folder you are working in:
 
-      mydive sit
+      mydive sit                 Claude in the seat
+      mydive sit --with omp      DeepSeek in omp, paired with omp-ds and its custom system prompt
+      mydive sit --with kimi     Kimi in omp, paired with omp-kimi and its custom system prompt
+      mydive sit --with gemini   Gemini in omp, paired with omp-gemini and its custom system prompt
 
   Claude may ask once whether you trust the folder, here or in a pane it opens. Only you can answer that.
 
@@ -12,6 +15,8 @@ START
 HOW IT GOES
   Point        "read that file, what do I need to decide"             It answers with the exact line behind it.
   Draft        "draft that for codex"                                 It appears beside you. Edit it, or say what to change.
+  Discuss      "launch kimi and discuss this with deepseek"          --with kimi and --with omp open those same MyDive presets.
+               Each can answer and draft back to the other pane; every message still needs your Yes.
   Look ahead   "show me the end first"                                A made-up version of the result, marked "Made up".
   Send         Every time a draft is ready it asks you Yes or No, the way Claude asks before it deletes a file. Yes sends that
                exact text, once. No leaves it in the box. You can also press Enter in that pane yourself.
@@ -26,7 +31,9 @@ WHO DECIDES
   or question. Lasting rules you write yourself, in how-I-work.txt.
 
 WHAT LEAVES THIS PC
-  To Anthropic   what you say to it, what you point it at, and the drafts it previews, checks or answers quickly
+  To Abliteration the DeepSeek and Kimi omp seats: what you say and what you point them at
+  To Google      the Gemini omp seat through Antigravity CLI: what you say and what you point it at
+  To Anthropic   the Claude seat, and drafts from any seat that are previewed, checked or answered quickly by default
   To OpenAI      a draft meant for Codex: when it is sent, or earlier if you ask Astra for the preview
   Not sent       your other chats, unless you ask for them, and the folders in keep-out.txt
 

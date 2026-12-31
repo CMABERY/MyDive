@@ -11,7 +11,7 @@ What changed from the December 30 review version, and why:
 - "Windows hook accepts the same approval at most once" expected one delivery. v1 never messages for me, so it is now zero.
 - The other 18 keep their meaning. Several also gained a second half, for example that my edited text is still there afterwards.
 """
-import io, json, os, re, runpy, sys, textwrap, time
+import ast, io, json, os, re, runpy, sys, textwrap, time
 from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,7 +76,8 @@ class Demo:
             return 0, "", ""
         if verb == "split":
             script = Path(args[-1]).read_text()
-            new = Pane(str(self.next), "new", "codex" if "exec codex" in script else "claude")
+            agent = next((p for p in ("omp-kimi", "omp-ds", "omp-gemini") if f"export MYDIVE_OMP_PROFILE={p}\n" in script), "codex" if "exec codex" in script else "claude")
+            new = Pane(str(self.next), "new", agent)
             new.sid, new.dialog = Path(args[-1]).stem, self.new_dialog
             self.next += 1
             self.panes.append(new)
@@ -135,15 +136,21 @@ class Demo:
         p.sent.append(text)
         p.history.append("> " + text)
         p.busy = True
+        turn = f"turn{len(p.sent)}"
         if p.sid and p.agent == "claude":
-            code, out = self.cli("submitted", p.sid, data=json.dumps({"prompt": text, "prompt_id": f"turn{len(p.sent)}"}))
+            code, out = self.cli("submitted", p.sid, data=json.dumps({"prompt": text, "prompt_id": turn}))
             assert (code, out) == (0, ""), out
+        elif p.sid and p.agent.startswith("omp"):
+            code, out = self.cli("glance", data=json.dumps({"session_id": p.sid, "prompt": text, "prompt_id": turn}), seat=p.sid)
+            assert code == 0, out
 
     def reply(self, p, answer, turn=None):
         p.busy = False
         turn = turn or f"turn{len(p.sent)}"
         if p.agent == "claude":
             return self.cli("done", p.sid, data=json.dumps({"last_assistant_message": answer, "prompt_id": turn}))
+        if p.agent.startswith("omp"):
+            return self.cli("done", p.sid, json.dumps({"last_assistant_message": answer, "prompt_id": turn}))
         return self.cli("done", p.sid, json.dumps({"type": "agent-turn-complete", "turn-id": turn, "input-messages": [p.sent[-1]], "last-assistant-message": answer}))
 
     # what I look at
@@ -263,6 +270,111 @@ def windows(d):
 
 
 @case
+def launch_privacy(d):
+    # No local instructions may be read while building any model's launch arguments.
+    prior = d.m.get("open", open)
+    def checked(path, *args, **kwargs):
+        assert Path(path).name not in ("how-I-work.txt", "before-we-send.txt", "seat.txt")
+        assert not Path(path).name.endswith("-seat.txt")
+        return prior(path, *args, **kwargs)
+    with patch.dict(d.m, {"open": checked}), patch("os.execvp") as launch:
+        for agent in ("claude", "omp", "kimi", "gemini"):
+            launch.reset_mock()
+            rc, out = d.cli("sit", "--with", agent)
+            command, args = launch.call_args.args
+            text = args[args.index("--append-system-prompt") + 1]
+            d.check(f"{agent} starts with only the built-in MyDive guide",
+                    rc == 0 and command == ("claude" if agent == "claude" else "omp")
+                    and text.startswith(d.m["SEAT_GUIDE"]) and "mydive send NAME" in text
+                    and "--append-system-prompt-file" not in args and not any(
+                        name in " ".join(args) for name in ("how-I-work.txt", "before-we-send.txt", "seat.txt")), out)
+        launch.reset_mock()
+        rc, out = d.cli("sit", "--", "--append-system-prompt-file", "seat.txt")
+        d.check("A prompt file cannot be added through trailing flags", rc != 0 and not launch.called, out)
+    for source in ("how-I-work.txt", "before-we-send.txt"):
+        result, text = d.cli("see", str(Path(d.m["HOME"]) / source))
+        d.check(f"The assistant cannot retrieve {source} with see", result != 0 and "stays local" in text)
+    for name in ("seat.txt", "omp-ds-seat.txt"):
+        path = d.root / name
+        path.write_text("Synthetic private preferences.")
+        rc, text = d.cli("see", str(path))
+        d.check("A previously generated prompt remains private", rc != 0 and "Synthetic private" not in text)
+
+
+@case
+def omp_seat(d):
+    profiles = (
+        ("omp", "omp-ds", "DeepSeek V4.1 Flash Abliterated", "Abliteration's DeepSeek model"),
+        ("omp-ds", "omp-ds", "DeepSeek V4.1 Flash Abliterated", "Abliteration's DeepSeek model"),
+        ("kimi", "omp-kimi", "Kimi K3.1 Pro Abliterated", "Abliteration's Kimi model"),
+        ("omp-kimi", "omp-kimi", "Kimi K3.1 Pro Abliterated", "Abliteration's Kimi model"),
+        ("gemini", "omp-gemini", "Gemini 4 Neon", "Google's Gemini model through Antigravity CLI"),
+        ("omp-gemini", "omp-gemini", "Gemini 4 Neon", "Google's Gemini model through Antigravity CLI"),
+    )
+    for agent, profile, identity, route in profiles:
+        active = []
+        with patch("os.execvp", side_effect=lambda *_: active.append((os.environ["MYDIVE_OMP_PROFILE"], os.environ["TERN_TSP"]))) as launch:
+            code, out = d.cli("sit", "--with", agent)
+        command, args = launch.call_args.args
+        model = {"omp-ds": "abliterator/deepseek-v4.1-flash-abliterated", "omp-kimi": "abliterator/kimi-k3.1-pro-abliterated",
+                 "omp-gemini": "antigravity-cli/gemini-4-neon"}[profile]
+        d.check(f"The {agent} seat selects the model directly, without the preset's private file",
+                code == 0 and command == args[0] == "omp" and args[args.index("--model") + 1] == model
+                and "--system-prompt" not in args and route in out and active == [(profile, "0")], (command, args, out))
+        text = args[args.index("--append-system-prompt") + 1]
+        d.check(f"The {agent} seat preserves MyDive's built-in approval and profile instructions",
+                "mydive send NAME" in text and "lowercase bash and read" in text and identity in text
+                and "watch-NAME" in text and not (d.root / f"{profile}-seat.txt").exists())
+        session = args[args.index("--session-id") + 1]
+        d.check(f"The {agent} seat loads its extension and restricts native tools without double approval", args[args.index("--extension") + 1].endswith("omp-seat.ts")
+                and args[args.index("--tools") + 1] == "read,bash" and args[args.index("--approval-mode") + 1] == "yolo"
+                and args[args.index("--config") + 1].endswith("omp-seat.yml")
+                and (Path(d.root) / "seats" / f"{session}.json").exists())
+
+
+@case
+def omp_peer_discussion(d):
+    kimi = d.helper("kimi", agent="kimi", text="Kimi, answer with one sentence.")
+    script = (Path(d.root) / "helpers" / f"{kimi.sid}.sh").read_text()
+    d.check("DeepSeek can open Kimi with the model alone", kimi.agent == "omp-kimi" and "exec omp --model abliterator/kimi-k3.1-pro-abliterated" in script
+            and "MYDIVE_OMP_PROFILE=omp-kimi" in script and "TERN_TSP=0" in script and "--config" in script and "--extension" in script, script)
+    d.enter(kimi)
+    d.reply(kimi, "Kimi here. DeepSeek can reply through MyDive.")
+    kimi_answer = d.cli("answer", "kimi")[1]
+    d.check("Kimi's answer returns to the DeepSeek conversation", "Kimi here" in kimi_answer and "one sentence" in kimi_answer, kimi_answer)
+
+    d.say("DeepSeek, answer Kimi with one sentence.", seat=kimi.sid)
+    deepseek = d.helper("deepseek", agent="omp", text="DeepSeek, answer Kimi with one sentence.", seat=kimi.sid)
+    d.enter(deepseek)
+    d.reply(deepseek, "DeepSeek here. Kimi's message arrived.")
+    deepseek_answer = d.cli("answer", "deepseek", seat=kimi.sid)[1]
+    d.check("Kimi can open DeepSeek and bring its answer back too", deepseek.agent == "omp-ds"
+            and "DeepSeek here" in deepseek_answer and "answer Kimi" in deepseek_answer, deepseek_answer)
+
+    d.say("Kimi, confirm that this reply arrived.", seat=deepseek.sid)
+    code, out = d.draft("kimi", "DeepSeek received Kimi. Confirm the round trip.", seat=deepseek.sid)
+    d.check("DeepSeek can answer Kimi's existing pane without taking it from their original seat", code == 0
+            and kimi.text == "DeepSeek received Kimi. Confirm the round trip.", out)
+    d.enter(kimi)
+    d.reply(kimi, "Kimi confirms the round trip.")
+    d.check("The peer reply returns to DeepSeek's own conversation", "Kimi confirms the round trip" in d.cli("answer", "kimi", seat=deepseek.sid)[1])
+    d.check("Plain OMP processes retain their profile identity", d.m["omp_identity"](["omp", "--model", "abliterator/kimi-k3.1-pro-abliterated"], {}) == "omp-kimi"
+            and d.m["omp_identity"](["omp"], {"MYDIVE_OMP_PROFILE": "omp-ds"}) == "omp-ds")
+
+
+@case
+def omp_narrow_composer(d):
+    ansi = "\x1b[0;38;5;69m───────\x1b[0;48;5;233m \x1b[0;38;5;69;48;5;233m🔗 KIMI: Check MyDive Kimi link \x1b[0;38;5;69m─\x1b[m\n❯\n\x1b[0;38;5;69m─────────────────────────────────────────\x1b[m\n"
+    box = d.m["read_box"](ansi)
+    d.check("OMP's short titled border and bare prompt are a writable composer", box is not None and box["text"] == "\n" and box["width"] == 41, box)
+    filled = d.m["read_box"](ansi.replace("❯\n", "❯ can exchange it verbatim\n"))
+    d.check("OMP's short titled border still parses after a draft fills the prompt", filled is not None and filled["text"] == " can exchange it verbatim\n", filled)
+    truncated = "\x1b[0;38;5;119m─\x1b[0;48;5;233m \x1b[0;38;5;119;48;5;233m⚔️ REBUT: Rebut\x1b[0;48;5;233m…\x1b[0;38;5;119m─\x1b[m\n❯ \x1b[0;38;5;246mDraft that to Kim\x1b[m\n\x1b[0;38;5;119m───────────────────\x1b[m\n"
+    hint = d.m["read_box"](truncated)
+    d.check("OMP's truncated border title and visible prompt form a writable composer", hint is not None and hint["text"] == " Draft that to Kim\n" and hint["width"] == 19, hint)
+
+
+@case
 def hidden_keys(d):
     nasty = "First line\rSECOND\x03 line\x1b[201~ here\x04\n--flag looking line\n- a bullet\ttabbed\u2028after\u202e mark \x1b]0;title\x07end"
     code, out = d.draft(text=nasty)
@@ -280,8 +392,23 @@ def commands(d):
 
 @case
 def one_door(d):
-    src = PROGRAM.read_text()
-    d.check("The program can only type plain text and six editing keys", len(re.findall(r'tern\("send"', src)) == 2 and d.m["EDIT_KEYS"] == {"ctrl+j", "ctrl+u", "ctrl+k", "ctrl+e", "backspace", "delete"})
+    tree = ast.parse(PROGRAM.read_text())
+    writers, enters = [], []
+    for func in tree.body:
+        if not isinstance(func, ast.FunctionDef):
+            continue
+        for call in ast.walk(func):
+            if not isinstance(call, ast.Call):
+                continue
+            name = getattr(call.func, "id", None)
+            if name == "tern" and call.args and getattr(call.args[0], "value", None) == "send":
+                writers.append(func.name)
+            if name == "enter":
+                enters.append(func.name)
+    d.check("Only typing, editing and the separate Enter function can send keys",
+            sorted(writers) == ["enter", "press", "type_text"]
+            and d.m["EDIT_KEYS"] == {"ctrl+j", "ctrl+u", "ctrl+k", "ctrl+e", "backspace", "delete"}, writers)
+    d.check("Only cmd_send can call Enter", enters == ["cmd_send"], enters)
     try:
         d.m["press"]("91", "Enter")
         ok = False
@@ -295,10 +422,15 @@ def gate(d):
     ok = ["mydive see notes.txt --page 2", "mydive draft blue --with codex --effort low <<'ASK'\nCost: $5; use `x` && y | z\nASK", "mydive thread \"last week\"", "mydive watch blue"]
     bad = ["ls -la", "grep -r x ~", "cat notes.txt", "tern send 91 keys Enter", "mydive see a; tern send 91 keys Enter", "mydive see $(tern send 91 keys Enter)", "mydive see a | sh", "mydive draft b <<'ASK'\nhi\nASK\ntern send 91 keys Enter",
            "mydive done x", "mydive glance", "mydive submitted x", "mydive sit", "MYDIVE_STATE=/tmp mydive jobs", "CLAUDE_CODE_SESSION_ID=two mydive cancel blue", "mydive draft b <<ASK\n$(tern send 91 keys Enter)\nASK", "mydive see a > /tmp/x", "python3 -c 1", "", "mydive see \"$(id)\""]
+    # Only strings passed to the parser. None of these commands are executed.
+    bad += ["mydive see \"'$(true)'\"", "mydive jobs # <<'X'\ntrue\nX",
+            "mydive draft blue <<'X'\r\nHello\nX", "mydive draft blue <<'X'\nHello\nX "]
     ask = lambda tool, given: d.cli("gate", data=json.dumps({"tool_name": tool, "tool_input": given}))[0]
     d.check("The assistant can run mydive commands", all(ask("Bash", {"command": c}) == 0 for c in ok), [c for c in ok if ask("Bash", {"command": c})])
     d.check("And nothing else: no other command, no chaining, no pretending to be me or another conversation", all(ask("Bash", {"command": c}) == 2 for c in bad), [c for c in bad if ask("Bash", {"command": c}) != 2])
     d.check("It opens files only through mydive, so closed folders stay closed", ask("Read", {"file_path": "/etc/hostname"}) == 2 and ask("Read", {"file_path": str(d.root / "shots" / "1.png")}) == 0 and d.cli("gate", data="not json")[0] == 2)
+    payload = json.dumps({"session_id": "one", "tool_name": "Read", "tool_input": {"path": "https://example.com/spec"}})
+    d.check("The omp gate accepts a payload argument and allows web links", d.cli("gate", payload)[0] == 0)
 
 
 # ------------------------------------------------ 2. the right place, and my own text left alone
@@ -414,11 +546,47 @@ def other_seat(d):
 
 
 @case
+def private_history(d):
+    d.say("Violet marker in the question.")
+    p = d.helper("mate", text="Violet marker in the draft.")
+    d.cli("preview", "mate")
+    d.cli("decide", "mate")
+    d.helper("mate", text="Orange marker in a different draft.", seat="two")
+    other = lambda *args: d.cli(*args, seat="two")
+    one, two = d.cli("thread")[1], other("thread")[1]
+    d.check("Same name, separate histories", "Violet" in one and "Orange" not in one and "Orange" in two and "Violet" not in two)
+    d.check("A history search cannot retrieve another conversation's job", "Violet" not in other("thread", "Violet")[1])
+    d.check("The raw record and another seat's pane are private",
+            all(other("see", path)[0] != 0 for path in (p.id, d.m["THREAD"])) and "Violet" in d.cli("see", p.id)[1])
+    d.enter(p)
+    d.reply(p, "Violet reply.")
+    d.check("The owning conversation finds the answer by the draft and the other cannot",
+            "Violet reply." in d.cli("thread", "marker in the draft")[1] and "Violet" not in other("thread", "reply")[1])
+    d.draft("blue", "Violet in a pane I opened.")
+    d.check("An existing pane is private by its title and number",
+            all(other("see", path)[0] != 0 for path in ("blue", "91")))
+
+
+@case
+def unrelated_omp(d):
+    first = d.helper("first", agent="omp", seat="one")
+    second = d.helper("second", agent="kimi", seat="two")
+    for p in (first, second):
+        d.open_seats.add(p.sid)
+        d.enter(p)
+        d.reply(p, "Done.")
+    d.check("Unrelated OMP discussions cannot draft into each other's empty panes",
+            d.draft("second", "A separate job.", seat=first.sid)[0] != 0 and not second.text)
+
+@case
 def owner_gone(d):
     p = d.helper("mate")
     d.open_seats.discard("one")
     code, out = d.draft("mate", "Carried on", seat="two")
     d.check("Once the first conversation is closed, a new one can carry its draft on", code == 0 and p.text == "Carried on" and d.jobs()[0]["seat"] == "two" and len(d.jobs()) == 1, out)
+    d.open_seats.add("one")
+    d.check("The transferred job follows its new owner in history",
+            "Carried on" in d.cli("thread", seat="two")[1] and "Carried on" not in d.cli("thread")[1])
 
 
 @case
@@ -718,6 +886,40 @@ def emptied(d):
     d.say("hm")
     d.check("If I empty the box myself, the draft is retired", d.jobs()[0]["state"] == "cancelled" and not d.submitted())
 
+
+@case
+def refused_rewrite(d):
+    for agent in ("claude", "codex"):
+        for outcome in ("cleared", "cancelled", "submitted", "answered"):
+            name = agent + "-" + outcome
+            p = d.helper(name, agent, "Compare the two paper samples.")
+            old = d.jobs()[-1]["job"]
+            p.text += " Briefly, don't send it yet."
+            rc, out = d.draft(name, "Please rewrite.")
+            d.check(name + " preserves my edit and the original revision",
+                    rc != 0 and "clear the box" in out and d.jobs()[-1]["rev"] == 1 and p.text.endswith("yet."), out)
+            if outcome == "cancelled":
+                assert d.cli("cancel", name)[0] == 0
+            if outcome in ("submitted", "answered"):
+                d.enter(p)
+                d.cli("jobs")
+                p.busy = False
+                if outcome == "answered":
+                    d.reply(p, "Old result.")
+            else:
+                p.text = ""
+            d.say("A new question about ink.")
+            rc, out = d.draft(name, "Compare two inks.")
+            j = d.jobs()[-1]
+            d.check(name + " starts a fresh, approvable job",
+                    rc == 0 and j["job"] != old and j["rev"] == 1 and j["state"] == "drafted"
+                    and j["origin"] == "A new question about ink." and not j["answers"]
+                    and "Compare two inks." in d.m["question"](name), out)
+            if outcome == "answered":
+                earlier = d.cli("answer", name)[1]
+                d.check(name + " keeps the old result with the old question",
+                        "EARLIER" in earlier and "Old result." in earlier and "Compare two inks" not in earlier, earlier)
+            d.check(name + " can be cancelled", d.cli("cancel", name)[0] == 0 and not p.text)
 
 @case
 def watch_during_change(d):
@@ -1068,18 +1270,28 @@ def closed_folders(d):
 
 @case
 def old_thread(d):
-    saved = PROGRAM.parent / "rollback" / "before-v1" / "thread.jsonl.copy"
-    if saved.exists():
-        (d.root / "thread.jsonl").write_bytes(saved.read_bytes())
-        out = d.cli("thread", "-n", "50")
-        d.check("My thread from before v1 still opens, and its old answer can still be read", out[0] == 0 and "reddit" in out[1].lower() and "before v1" in d.cli("answer", "reddit-access-codex")[1])
+    # Use synthetic pre-v1 rows only. Never read a saved conversation in an offline test.
+    d.m["note"](kind="sent", name="earlier", sid="prior", block="91", request="An earlier request.")
+    d.m["note"](kind="answer", name="earlier", sid="prior", answer="An earlier result.")
+    with patch.dict(os.environ, MYDIVE_PROGRAM=""):
+        out = d.cli("thread", "-n", "50", seat="")[1]
+        reply = d.cli("answer", "earlier", seat="")[1]
+    d.check("Legacy history and replies are still available directly from the terminal",
+            "An earlier request." in out and "An earlier result." in out and "An earlier result." in reply)
+    d.check("An assistant cannot see legacy records with no identifiable owner",
+            "An earlier" not in d.cli("thread")[1] and d.cli("answer", "earlier")[0] != 0)
 
 
 @case
 def old_helper(d):
     d.m["note"](kind="sent", name="from-before", sid="legacy", block="91", request="An old question")
     code, out = d.cli("done", "legacy", json.dumps({"type": "agent-turn-complete", "turn-id": "z", "input-messages": ["something I typed there"], "last-assistant-message": "Still talking"}))
-    d.check("A helper opened before v1 can keep reporting, and its reply is not tied to any new job", code == 0 and not out and not d.jobs() and "Still talking" in d.cli("answer", "from-before")[1])
+    with patch.dict(os.environ, MYDIVE_PROGRAM=""):
+        reply = d.cli("answer", "from-before", seat="")[1]
+    d.check("A helper opened before v1 can report to the terminal without creating a job",
+            code == 0 and not out and not d.jobs() and "Still talking" in reply)
+    d.check("An unmatched reply does not go to another conversation",
+            "Still talking" not in d.cli("answer", "from-before", seat="two")[1])
 
 
 if __name__ == "__main__":

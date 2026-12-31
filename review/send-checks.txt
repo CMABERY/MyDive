@@ -1,0 +1,177 @@
+# Checks for mydive send. Run: python3 ~/mydive/review/send-checks.txt   Nothing here touches Tern, a model or the real thread.
+import json, os, re, sys, time
+from pathlib import Path
+from unittest.mock import patch
+program, suite = (sys.argv[1:] or [os.path.expanduser("~/mydive/mydive")])[0], "/home/cmabery/mydive/review/check_v1.py"
+text = open(suite).read().replace('PROGRAM = Path(__file__).resolve().parents[1] / "mydive"', f"PROGRAM = Path({program!r})")
+sys.argv = ["check_v1.py"]
+g = {"__name__": "suite", "__file__": suite}
+exec(compile(text, suite, "exec"), g)
+Demo, run, results = g["Demo"], g["run"], g["results"]
+base_terminal, base_init = Demo.terminal, Demo.__init__
+
+def init(self, root):
+    self.entered, self.stuck = 0, False
+    base_init(self, root)
+
+def terminal(self, *args, **kw):
+    if args[0] == "send" and args[2] == "keys" and "enter" in args[3:]:
+        assert args[3:] == ("enter",), args
+        self.entered += 1
+        if not self.stuck:
+            self.enter(self.pane(args[1]))
+        return 0, "", ""
+    return base_terminal(self, *args, **kw)
+
+Demo.__init__, Demo.terminal = init, terminal
+
+def ask(d, command="mydive send blue", seat="one"):
+    code, out = d.cli("gate", data=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "session_id": seat}), seat=seat)
+    try:
+        got = json.loads(out)["hookSpecificOutput"]
+    except (ValueError, KeyError):
+        got = {}
+    return code, got.get("permissionDecision"), got.get("permissionDecisionReason", ""), out
+
+def yes_and_no(d):
+    d.draft(); p = d.pane(91)
+    code, what, why, _ = ask(d)
+    d.check("A send becomes a Yes or No for me, with the pane's name, the company and the exact text", (code, what) == (0, "ask") and "Compare two options." in why and "blue" in why and "Anthropic" in why, why)
+    d.check("Being asked sends nothing", not d.entered and p.text == "Compare two options.")
+    d.say("No, don't send."); d.say("ok go")
+    d.check("My No, silence or a later message sends nothing", not d.entered and not d.submitted())
+    ask(d); code, out = d.cli("send", "blue")
+    d.check("My Yes sends exactly that draft, once", code == 0 and p.sent == ["Compare two options."] and d.entered == 1 and d.jobs()[0]["state"] == "submitted", out)
+    code, out = d.cli("send", "blue")
+    d.check("The same Yes can't send again", code != 0 and d.entered == 1, out)
+
+def no_ask(d):
+    d.draft()
+    a = d.cli("send", "blue")[0]
+    with patch.dict(os.environ): 
+        b = d.cli("send", "blue", seat="")[0]
+    ask(d); c = d.cli("send", "blue", seat="two")[0]; e = d.cli("send", "blue", seat="")[0]
+    d.check("Without a question first, from a plain terminal or from another conversation, nothing is sent", all((a, b, c, e)) and not d.entered, (a, b, c, e))
+
+def stuck(d):
+    d.draft(); d.stuck = True; ask(d)
+    with patch.object(time, "sleep", lambda s: None), patch.object(time, "time", side_effect=__import__("itertools").count(time.time(), 0.5).__next__):
+        code, out = d.cli("send", "blue")
+    again = d.cli("send", "blue")[0]
+    d.check("If Enter doesn't take, it says so and never presses again by itself", code != 0 and "still in its box" in out and again != 0 and d.entered == 1, out)
+
+def changed_after(d):
+    d.draft(); p = d.pane(91); ask(d); p.text += " And more."
+    code, out = d.cli("send", "blue")
+    d.check("Text that changed after I was asked is not sent, and stays", code != 0 and not d.entered and p.text.endswith("And more."), out)
+    d.draft(name="green", text="First wording of this."); ask(d, "mydive send green"); d.draft(name="green", text="Second wording of this.")
+    code, out = d.cli("send", "green")
+    d.check("A Yes for version 1 doesn't send version 2", code != 0 and not d.entered, out)
+
+def whitespace(d):
+    for name, agent in (("mate", "claude"), ("astra", "codex"), ("kimi", "kimi")):
+        p = d.helper(name, agent, "Please describe the photo.")
+        command = "mydive send " + name
+        original = "Please describe the photo of a green house."
+        for replacement in ("greenhouse", "green  house", "green\nhouse"):
+            p.text = original
+            _, what, shown, _ = ask(d, command)
+            p.text = original.replace("green house", replacement)
+            rc, out = d.cli("send", name)
+            d.check(agent + " blocks a change to " + repr(replacement),
+                    what == "ask" and original in shown and rc != 0 and not p.sent and replacement in p.text, out)
+            p.text = original
+            d.check(agent + " cannot reuse a failed approval after restoring the text",
+                    d.cli("send", name)[0] != 0 and not p.sent)
+        p.text = edited = original.replace("green house", "green  house")
+        _, what, shown, _ = ask(d, command)
+        rc, out = d.cli("send", name)
+        d.check(agent + " a fresh question shows the spacing and sends once",
+                what == "ask" and edited in shown and rc == 0 and p.sent == [edited] and d.cli("send", name)[0] != 0, out)
+
+def later_message(d):
+    d.draft()
+    assert ask(d)[1] == "ask"
+    d.say("Wait for my new instructions.")
+    d.check("A later message invalidates a pending question", d.cli("send", "blue")[0] != 0 and not d.entered)
+
+def my_edit(d):
+    p = d.helper(); p.text = "Compare two options. Keep it brief."
+    _, what, why, _ = ask(d, "mydive send mate")
+    d.check("My own edit is shown to me as mine", what == "ask" and "You changed it yourself" in why and "Keep it brief." in why, why)
+    code, out = d.cli("send", "mate"); j = d.jobs()[0]
+    d.check("Yes then sends my version, and it is recorded as changed", code == 0 and p.sent == ["Compare two options. Keep it brief."] and j["changed"] and j["sent"] == p.sent[0], (out, j))
+
+def not_mine(d):
+    d.draft(); p = d.pane(91); p.text = "dinner at seven, call the plumber and pay rent"
+    code, what, _, out = ask(d)
+    d.check("Something else I typed there never becomes a question", code == 2 and not what, out)
+
+def bad_moments(d):
+    d.draft(); p = d.pane(91); got = {}
+    p.busy = True; got["busy"] = ask(d)[:2]; p.busy = False
+    p.dialog = "rm x"; got["dialog"] = ask(d)[:2]; p.dialog = None
+    d.sees_window = "9"; got["wrong window"] = ask(d)[:2]; d.sees_window = "2"
+    agent, p.agent = p.agent, "shell"; got["plain shell"] = ask(d)[:2]; p.agent = agent
+    p.closed = True; got["closed"] = ask(d)[:2]; p.closed = False
+    p.text = ""; got["empty"] = ask(d)[:2]
+    d.check("Busy, asking, closed, empty, wrong window or a plain shell: no question and no Enter", all(v == (2, None) for v in got.values()) and not d.entered, got)
+
+def other_seat(d):
+    d.draft()
+    code, what, _, out = ask(d, seat="two")
+    d.check("Another open conversation can't ask to send my draft", code == 2 and not what and "another conversation" in out, out)
+
+def spelling(d):
+    d.draft()
+    odd = ['mydive "send" blue', "mydive  send blue", "mydive send blue extra", "mydive send", "mydive send blue; ls", "mydive send $(id)", "MYDIVE_STATE=x mydive send blue", "mydive send blue\nls", "mydive send blue <<'ASK'\nhi\nASK", "mydive send --help", "mydive send 'bl'ue"]
+    got = {c: ask(d, c)[:2] for c in odd}
+    d.check("Only one plain spelling becomes a question. Every other one is refused", all(v == (2, None) for v in got.values()), {k: v for k, v in got.items() if v != (2, None)})
+    d.panes[1].title = "x"; d.draft(name="91", text="By its number.")
+    d.check("A pane by its number works too", ask(d, "mydive send 91")[1] == "ask" or "belongs" in ask(d, "mydive send 91")[3])
+    heredoc = "mydive draft blue <<'ASK'\nDon't \"send\" yet; it's $5\nASK"
+    d.check("A draft that talks about sending is still just a draft", ask(d, heredoc)[:2] == (0, None), ask(d, heredoc))
+
+def long_text(d):
+    long = "Look at the numbers again. " * 60
+    d.draft(text=long); _, what, why, _ = ask(d)
+    d.check("A long draft is cut in the question, and says how much is left out", what == "ask" and re.search(r"It's \d+ characters long", why.split("\n")[0]) and len(why) < 750, len(why))
+
+def tall(d):
+    d.draft(text="Compare two options and say which one you would pick."); real = d.m["look_at"]
+    see = lambda t: d.m.update(look_at=lambda b: {**real(b), "box": dict(text=t, width=80, above=True)})
+    see("↑ which one you would pick."); code, what, _, out = ask(d)
+    d.check("A matching suffix cannot authorize hidden text", code == 2 and not what and "Enlarge" in out
+            and d.cli("send", "blue")[0] != 0 and not d.entered, out)
+    see("↑ which one would you never pick?"); code, what, _, out = ask(d)
+    d.check("And if that end isn't mine, there is no question", code == 2 and not what, out)
+    d.m.update(look_at=real)
+    assert ask(d)[1] == "ask"
+    see("↑ which one you would pick.")
+    d.check("A draft clipped after the question cannot go out", d.cli("send", "blue")[0] != 0 and not d.entered)
+    d.m.update(look_at=real)
+    d.check("Restoring the full view allows a new approval",
+            ask(d)[1] == "ask" and d.cli("send", "blue")[0] == 0 and d.entered == 1)
+
+def codex(d):
+    p = d.helper("astra", "codex", "Compare two plans briefly."); _, what, why, _ = ask(d, "mydive send astra")
+    code, out = d.cli("send", "astra"); state = d.jobs()[0]["state"]; d.reply(p, "Plan B."); got = d.cli("answer", "astra")[1]
+    d.check("Codex: asked, sent once, and its answer comes back to the right job", what == "ask" and "OpenAI" in why and code == 0 and p.sent == ["Compare two plans briefly."] and state == "submitted" and "Plan B." in got, (out, state, got))
+
+def tern_down(d):
+    d.draft(); d.m.update(tern=lambda *a, **k: (124, "", "Tern didn't answer")); code, what, _, out = ask(d)
+    d.check("If Tern doesn't answer, nobody is asked and nothing is sent", code == 2 and not what, out)
+
+def launch(d):
+    seen = {}
+    with patch("os.execvp", lambda f, a: seen.update(a=a)):
+        d.cli("sit")
+    a = seen["a"]; st = json.loads(a[a.index("--settings") + 1]); allow = a[a.index("--allowedTools") + 1:]
+    d.check("MyDive starts in the mode that asks, and send is not pre-approved",
+            a[a.index("--permission-mode") + 1] == "default" and "permissions" not in st and "Bash(mydive draft:*)" in allow and not any("send" in x for x in allow) and a[a.index("--tools") + 1] == "Bash,Read,WebFetch", a[5:])
+    d.check("Its instructions reach it", "PreToolUse" in st["hooks"])
+
+for f in (yes_and_no, no_ask, stuck, changed_after, whitespace, later_message, my_edit, not_mine,
+          bad_moments, other_seat, spelling, long_text, tall, codex, tern_down, launch):
+    run(f)
+print(f"\n{sum(results)} passed, {len(results) - sum(results)} to review.")
