@@ -1,0 +1,112 @@
+SPEND AI'S SPEED ON THE READER, NOT ON MORE TOKENS
+December 31, 2026
+
+THE FINDING
+When AI gets faster, people should wait less. At least one AI vendor openly argues for
+spending the speed on more tokens instead, which gives the time back. For anything a person
+has to read, short, direct answers should be the default, with more length when the task
+needs it. MyDive, a tool I built, is a working attempt at this. It has not been shown to
+solve it: nobody has measured whether it saves time or tokens, and its short replies come
+from a two-word instruction that works without it.
+
+WHY THE HABIT EXISTS, AND WHERE IT FAILS
+AI models write in tokens, or pieces of words. Your wait is roughly tokens generated divided
+by speed, plus startup, tool use and reading. If speed and output both double, generation
+takes as long as before.
+
+Cerebras, which sells fast AI hardware, says waiting limits how many tokens an application can
+generate: "Thus the only way to use more tokens is to increase speed" [1]. It mainly means
+hidden reasoning, the work a model does before it answers. On three benchmarks, Epoch AI
+estimated that output grew 5x a year for reasoning models (range 2x to 13x, hidden reasoning
+included) and 2.2x for others, as of April 2025 [2].
+
+More tokens can buy better work. On one coding benchmark, Claude Opus 5.5 solved 87.4% of
+tasks at low effort, a setting for how much work it puts in, and 95.3% at high [3]. Text for a
+reader may be different. In a small Anthropic test on an earlier model, a six-section memo
+cost $1.40 a run and a one-line answer $0.49, with no clear gain in accuracy [3].
+
+The industry claim has limits. I found no study showing that faster generation causes longer
+output in real use. Anthropic says Opus 5.5 is "more than 30% faster" than Opus 5 and "uses
+fewer tokens per task" [4]. Paid fast modes charge more per token [5], which is a higher
+price, not more tokens.
+
+HOW MYDIVE ADDRESSES IT
+I talk to one assistant, the "seat". It types a request into a separate Claude or Codex
+(OpenAI) session, the "helper", asks me Yes or No, and fetches the answer. Line numbers refer
+to /home/cmabery/mydive/mydive on my machine today (sha256 begins f036ce09).
+
+- Short replies. The seat is told "Be concise" (line 1541). That is a request, not a limit.
+- Approval before each run. Code asks me Yes or No (line 1685) and refuses to send if the text
+  has changed since (lines 829-836). After a No, the helper does not run.
+- A look ahead. If I ask, a quick model mocks up the likely result (lines 1061-1069). Project
+  notes record a preview that showed in 7 seconds nearly what a real run took 17 minutes to
+  say. They also say that in two live comparisons the reasons were made up, and that a turn
+  with draft and preview took 27 to 43 seconds (docs/2 How MyDive came to be.txt, lines
+  301-307). This is the most promising evidence, and it is anecdotal.
+- Background waiting. The seat is told to watch for the answer while I keep talking (line
+  1549). This hides the wait. It does not shorten it.
+
+No code limits the length of any answer. Claude and Codex helpers are not told to be brief
+unless the request says so (lines 594-597). The helper's whole final message is read into the
+seat (line 1027). New Codex helpers use my own default, maximum effort in fast mode (START
+HERE.txt, line 50), so my own setup pays for speed and spends it on more work.
+
+WHERE THE FINDING DOES NOT HOLD
+- "Be brief" may be enough. In a 2024 multiple-choice study of two older models, adding "Be
+  concise." to a step-by-step prompt cut responses by 48.7% with no significant overall loss
+  of accuracy, though GPT-3.5 fell 27.69% on math [6]. Claude Code has an optional Concise
+  style [7]. MyDive shortens replies the same way, so it earns no extra credit for that.
+- Short by default can hurt. In April 2026 Anthropic told Claude Code to keep final replies to
+  100 words "unless the task requires more detail", and text between tool calls to 25. With
+  other prompt changes, this "hurt coding quality". One evaluation fell 3%, and it was
+  withdrawn within days [8]. That is close to the rule I propose.
+- Hidden reasoning needs its own rule. It can buy correctness, so aim for enough, not short.
+- MyDive may use more tokens in total. Each request adds a draft, an approval step, a helper
+  starting fresh and an answer read twice. It saves only by preventing enough wasted work.
+- Requests fail. A status list I saw showed many failed requests and only two answered ones
+  waiting. That is not a success rate: the list drops answered requests once fetched (line
+  1033), and "failed" can be wrong (docs/5 Known problems.txt, line 180). Real failures still
+  cost time, and perhaps tokens, for nothing.
+
+Little of this is new. YapBench measures overlong answers [9], and AoE-Chief drafts replies to
+coding agents for a person to approve [10]. MyDive's most distinctive part is that a Yes
+covers only the text then in the box. That gives control, not speed.
+
+PROVEN, INFERRED, UNTESTED
+Proven by reading the code: the approval check, no length limits, no token counts recorded.
+Inferred: MyDive uses more tokens on ordinary requests and saves most by stopping bad runs.
+Untested: whether it saves time, tokens or reading, and whether it beats "be brief".
+
+THE TEST THAT WOULD SETTLE IT
+Six task types, three matched versions of each, one version per method: 18 runs.
+  A. One Claude session, with no standing instruction to be brief.
+  B. The same, plus one sentence asking for brevity.
+  C. MyDive, with a Claude helper on A's model and effort.
+Three types should suit short answers: find a fact, decide yes or no from rules, fix a small
+bug. Three might not: find every planted error, apply a rule with exceptions, write complete
+handover notes. Someone else writes tasks and answer keys first, and grades without knowing
+the method. Rotate the order. Count all tokens in every session, including failed tries, with
+reused (cached) input listed separately, plus total time, my reading and approval time,
+failures and wrong answers.
+
+- "Solves" is earned if C beats A and B on tokens and total time in all six types, by a median
+  of at least 20% on each, with no more of my time, failures or wrong answers.
+- "Solves" is sunk for ordinary requests if C is within 20% of B on both or worse on both, or
+  has two or more extra failures or wrong answers.
+- "Short by default" holds if B beats A by at least 20% on output tokens and my reading time,
+  with no more wrong answers. It fails if B has two or more extra wrong answers.
+Anything else is a trade to report. These limits are judgements, and 18 runs show only large
+effects. I expect C to struggle, because this gives no credit for runs that a preview or a No
+prevents. That needs a second test, with vague requests. Neither tests the industry claim.
+
+SOURCES
+[1] https://www.cerebras.ai/blog/the-cerebras-scaling-law-faster-inference-is-smarter-ai
+[2] https://epoch.ai/data-insights/output-length
+[3] https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence
+[4] https://www.anthropic.com/claude-opus-5-5
+[5] https://platform.claude.com/docs/en/build-with-claude/fast-mode
+[6] https://arxiv.org/html/2401.05618v2
+[7] https://code.claude.com/docs/en/output-styles
+[8] https://www.anthropic.com/engineering/april-23-postmortem
+[9] https://arxiv.org/abs/2601.00624
+[10] https://github.com/ChiStack-AI/AoE-Chief
